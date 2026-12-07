@@ -16,6 +16,7 @@ import { Chapter } from "@/data/curriculum";
 import { useApp } from "@/context/AppContext";
 import { pickText } from "@/lib/i18n";
 import { AssessmentResult, CoachingFeedback } from "@/lib/ai/types";
+import { LocalAcousticAdapter, LocalCoachAdapter } from "@/lib/ai/local-acoustic-adapter";
 import { speakAmericanEnglish } from "@/lib/audio/speech-engine";
 import {
   RecordedClip,
@@ -182,12 +183,34 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
       setCoaching(data.coaching);
       recordVoiceDrill(chapter.slug, data.assessment.closenessScore);
     } catch {
-      setMicError(
-        t(
-          "Could not evaluate audio clip. Please try again.",
-          "No se pudo evaluar el audio. Intenta de nuevo."
-        )
-      );
+      // Seamless offline / resilient local acoustic fallback
+      const localAcoustic = new LocalAcousticAdapter();
+      const localCoach = new LocalCoachAdapter();
+      const localAssessment = await localAcoustic.assess({
+        referenceText: current.speakText,
+        chapterSlug: chapter.slug,
+        targetIpa: activeSound.ipa,
+        contrastIpa: contrastSound.ipa,
+        targetVowelId: activeSound.vowelId,
+        acousticProfile: activeSound.acousticProfile,
+        metrics: recorded.metrics,
+        calibration: activePlayer.calibration,
+      });
+      const localCoaching = await localCoach.generateCoaching({
+        referenceText: current.speakText,
+        targetIpa: activeSound.ipa,
+        contrastIpa: contrastSound.ipa,
+        chapterTitle: chapter.title,
+        spanishTrapEn: chapter.spanishTrapEn,
+        spanishTrapEs: chapter.spanishTrapEs,
+        cueEn: activeSound.cueEn,
+        cueEs: activeSound.cueEs,
+        assessment: localAssessment,
+        metrics: recorded.metrics,
+      });
+      setAssessment(localAssessment);
+      setCoaching(localCoaching);
+      recordVoiceDrill(chapter.slug, localAssessment.closenessScore);
     } finally {
       setEvaluating(false);
     }

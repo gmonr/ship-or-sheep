@@ -29,6 +29,8 @@ import {
 import { loadAudioBlob, makeAudioKey, saveAudioBlob } from "@/lib/storage/audio-db";
 import { speakAmericanEnglish } from "@/lib/audio/speech-engine";
 import { AssessmentResult } from "@/lib/ai/types";
+import { LocalAcousticAdapter } from "@/lib/ai/local-acoustic-adapter";
+import { AcousticMetrics } from "@/lib/audio/formant-tracker";
 
 export default function SoundMapPage() {
   const {
@@ -73,24 +75,46 @@ export default function SoundMapPage() {
       blob: Blob;
       durationMs: number;
       waveform: number[];
-      metrics: Parameters<typeof JSON.stringify>[0];
+      metrics: AcousticMetrics;
     }
   ) => {
     setSavingSlot(slot);
     try {
-      const res = await fetch("/api/assess", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      let closenessScore = 76;
+      try {
+        const res = await fetch("/api/assess", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            referenceText: DIAGNOSTIC_BENCHMARK_TEXT,
+            chapterSlug: "ship-or-sheep",
+            targetSide: "A",
+            metrics: clip.metrics,
+            calibration: activePlayer.calibration,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { assessment?: AssessmentResult };
+          if (data.assessment?.closenessScore) {
+            closenessScore = data.assessment.closenessScore;
+          }
+        } else {
+          throw new Error("Server assessment non-OK");
+        }
+      } catch {
+        const local = new LocalAcousticAdapter();
+        const res = await local.assess({
           referenceText: DIAGNOSTIC_BENCHMARK_TEXT,
           chapterSlug: "ship-or-sheep",
-          targetSide: "A",
+          targetIpa: "/ɪ/",
+          contrastIpa: "/iː/",
+          targetVowelId: slot === "day1" ? "ih" : "iy",
+          acousticProfile: "lax-short",
           metrics: clip.metrics,
           calibration: activePlayer.calibration,
-        }),
-      });
-      const data = (await res.json()) as { assessment?: AssessmentResult };
-      const closenessScore = data.assessment?.closenessScore ?? 76;
+        });
+        closenessScore = res.closenessScore;
+      }
 
       const audioKey = makeAudioKey(activePlayer.id, slot);
       await saveAudioBlob(audioKey, clip.blob);
