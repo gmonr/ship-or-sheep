@@ -1,6 +1,10 @@
 let sharedAudioCtx: AudioContext | null = null;
 
-async function getReadyAudioContext(): Promise<AudioContext | null> {
+/**
+ * Synchronously obtain & resume the shared AudioContext INSIDE a user click gesture
+ * so Safari, iOS, and strict embedded webviews never drop user activation.
+ */
+function getSyncAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
     if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
@@ -11,7 +15,7 @@ async function getReadyAudioContext(): Promise<AudioContext | null> {
       sharedAudioCtx = new AudioCtx();
     }
     if (sharedAudioCtx.state === "suspended") {
-      await sharedAudioCtx.resume();
+      sharedAudioCtx.resume().catch(() => undefined);
     }
     return sharedAudioCtx;
   } catch {
@@ -20,8 +24,51 @@ async function getReadyAudioContext(): Promise<AudioContext | null> {
 }
 
 /**
+ * Fallback HTMLAudioElement WAV beep for environments where Web Audio nodes are muted.
+ */
+function playFallbackHtmlWav(freqHz: number, durationSec = 0.35): void {
+  if (typeof window === "undefined") return;
+  try {
+    const sampleRate = 16000;
+    const len = Math.floor(sampleRate * durationSec);
+    const buf = new ArrayBuffer(44 + len * 2);
+    const view = new DataView(buf);
+    const write = (off: number, s: string) => {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    };
+    write(0, "RIFF");
+    view.setUint32(4, 36 + len * 2, true);
+    write(8, "WAVE");
+    write(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    write(36, "data");
+    view.setUint32(40, len * 2, true);
+    for (let i = 0; i < len; i++) {
+      const t = i / sampleRate;
+      const env = Math.sin((Math.PI * i) / len);
+      const val = Math.sin(2 * Math.PI * freqHz * t) * env * 0.45;
+      view.setInt16(44 + i * 2, Math.round(val * 0x7fff), true);
+    }
+    const blob = new Blob([buf], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    audio.onerror = () => URL.revokeObjectURL(url);
+    audio.play().catch(() => URL.revokeObjectURL(url));
+  } catch {
+    // ignore
+  }
+}
+
+/**
  * Play a warm, audible 3-formant synthesized vowel sound (source-filter model)
- * so users can hear any target vowel zone immediately on tap — zero external audio needed.
+ * synchronously inside a click handler so every browser unlocks audio reliably.
  */
 export function playSynthesizedVowel(
   f1: number,
@@ -30,12 +77,16 @@ export function playSynthesizedVowel(
   durationMs = 560,
   pitchHz = 148
 ): void {
-  void getReadyAudioContext().then((ctx) => {
-    if (!ctx) return;
-    const now = ctx.currentTime + 0.01;
-    const dur = Math.max(0.22, durationMs / 1000);
+  const ctx = getSyncAudioContext();
+  if (!ctx) {
+    playFallbackHtmlWav(f1, durationMs / 1000);
+    return;
+  }
 
-    // Rich glottal source: sawtooth + subtle vibrato
+  try {
+    const now = ctx.currentTime + 0.015;
+    const dur = Math.max(0.24, durationMs / 1000);
+
     const osc = ctx.createOscillator();
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(pitchHz, now);
@@ -48,13 +99,11 @@ export function playSynthesizedVowel(
     lfo.connect(lfoGain);
     lfoGain.connect(osc.frequency);
 
-    // Gentle spectral tilt keeping F1, F2, F3 clearly audible
     const tilt = ctx.createBiquadFilter();
     tilt.type = "lowpass";
     tilt.frequency.value = 3600;
     osc.connect(tilt);
 
-    // 3 parallel vocal tract formant resonators (F1, F2, F3)
     const formants: Array<{ freq: number; q: number; gain: number }> = [
       { freq: Math.max(220, Math.min(1100, f1)), q: 4.5, gain: 1.4 },
       { freq: Math.max(650, Math.min(2900, f2)), q: 5.5, gain: 1.1 },
@@ -66,8 +115,8 @@ export function playSynthesizedVowel(
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
-    master.gain.exponentialRampToValueAtTime(0.55, now + 0.04);
-    master.gain.setValueAtTime(0.5, now + Math.max(0.08, dur - 0.08));
+    master.gain.exponentialRampToValueAtTime(0.6, now + 0.04);
+    master.gain.setValueAtTime(0.55, now + Math.max(0.08, dur - 0.08));
     master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     master.connect(compressor);
 
@@ -89,17 +138,23 @@ export function playSynthesizedVowel(
     lfo.start(now);
     osc.stop(now + dur + 0.05);
     lfo.stop(now + dur + 0.05);
-  });
+  } catch {
+    playFallbackHtmlWav(f1, durationMs / 1000);
+  }
 }
 
 /**
- * Play audible tactile feedback chimes for Ear Training, Tuner hits, and audio test.
+ * Play audible tactile feedback chimes synchronously inside a click handler.
  */
 export function playFeedbackTone(kind: "correct" | "wrong" | "target" | "tick"): void {
-  void getReadyAudioContext().then((ctx) => {
-    if (!ctx) return;
+  const ctx = getSyncAudioContext();
+  if (!ctx) {
+    playFallbackHtmlWav(kind === "wrong" ? 240 : 587, 0.25);
+    return;
+  }
 
-    const now = ctx.currentTime + 0.01;
+  try {
+    const now = ctx.currentTime + 0.015;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain);
@@ -109,7 +164,7 @@ export function playFeedbackTone(kind: "correct" | "wrong" | "target" | "tick"):
       osc.type = "sine";
       osc.frequency.setValueAtTime(523.25, now);
       osc.frequency.setValueAtTime(659.25, now + 0.09);
-      gain.gain.setValueAtTime(0.26, now);
+      gain.gain.setValueAtTime(0.28, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
       osc.start(now);
       osc.stop(now + 0.32);
@@ -117,7 +172,7 @@ export function playFeedbackTone(kind: "correct" | "wrong" | "target" | "tick"):
       osc.type = "triangle";
       osc.frequency.setValueAtTime(290, now);
       osc.frequency.linearRampToValueAtTime(215, now + 0.2);
-      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.setValueAtTime(0.26, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
       osc.start(now);
       osc.stop(now + 0.27);
@@ -125,17 +180,19 @@ export function playFeedbackTone(kind: "correct" | "wrong" | "target" | "tick"):
       osc.type = "sine";
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.setValueAtTime(880, now + 0.1);
-      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.setValueAtTime(0.26, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
       osc.start(now);
       osc.stop(now + 0.36);
     } else {
       osc.type = "sine";
       osc.frequency.setValueAtTime(440, now);
-      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.start(now);
       osc.stop(now + 0.12);
     }
-  });
+  } catch {
+    playFallbackHtmlWav(kind === "wrong" ? 240 : 587, 0.25);
+  }
 }
