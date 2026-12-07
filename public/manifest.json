@@ -1,0 +1,25 @@
+{
+  "name": "Ship or Sheep — ¿Oveja o Barco?",
+  "short_name": "Ship or Sheep",
+  "description": "Mobile-first General American English pronunciation coach for native Spanish speakers with live F1/F2 vowel biofeedback, HVPT ear training, and partner mode.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6F0",
+  "theme_color": "#0F5C6E",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
