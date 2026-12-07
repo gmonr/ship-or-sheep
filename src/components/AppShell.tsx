@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 setActivePlayer(state.activePlayerId === "p1" ? "p2" : "p1")
               }
               title="Switch active player profile"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DAC9] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1917] shadow-xs transition active:scale-95 hover:border-[#D4C4AE]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5DAC9] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1917] shadow-xs transition active:scale-95 hover:border-[#0F5C6E]/45 hover:bg-[#FAF6F0]"
             >
               <span className="text-sm leading-none">{activePlayer.avatarEmoji}</span>
               <span className="max-w-[74px] truncate">{activePlayer.name}</span>
@@ -128,7 +128,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5DAC9] bg-[#FFFDF9] text-[#57534E] shadow-xs transition active:scale-95 hover:text-[#1C1917]"
+              title="Open settings"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#E5DAC9] bg-[#FFFDF9] text-[#57534E] shadow-xs transition active:scale-95 hover:border-[#0F5C6E]/45 hover:bg-[#FAF6F0] hover:text-[#1C1917]"
             >
               <Settings className="h-4 w-4" />
             </button>

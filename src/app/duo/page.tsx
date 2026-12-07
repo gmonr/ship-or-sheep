@@ -1,8 +1,7 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   Users,
   ArrowLeftRight,
@@ -44,13 +43,26 @@ type DuoPhase =
   | "reveal"
   | "summary";
 
-function DuoModeContent() {
-  const searchParams = useSearchParams();
+export default function DuoPage() {
   const { state, recordDuoSession } = useApp();
 
-  const initialSlug = searchParams.get("chapter") || "all";
+  const [selectedSlug, setSelectedSlug] = useState<string>("all");
 
-  const [selectedSlug, setSelectedSlug] = useState<string>(initialSlug);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled || typeof window === "undefined") return;
+      try {
+        const ch = new URLSearchParams(window.location.search).get("chapter");
+        if (ch && getChapterBySlug(ch)) setSelectedSlug(ch);
+      } catch {
+        // ignore
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [roundCount, setRoundCount] = useState<number>(5);
   const [includeSpicy, setIncludeSpicy] = useState<boolean>(state.spicyPackEnabled);
   const [speakerId, setSpeakerId] = useState<"p1" | "p2">(state.activePlayerId);
@@ -704,19 +716,5 @@ function DuoModeContent() {
         </div>
       )}
     </div>
-  );
-}
-
-export default function DuoPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="surface-card rounded-3xl p-6 text-center text-sm text-[#57534E]">
-          Loading Can They Tell? Mode…
-        </div>
-      }
-    >
-      <DuoModeContent />
-    </Suspense>
   );
 }

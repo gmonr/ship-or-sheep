@@ -1,7 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Mic,
   Square,
@@ -39,20 +38,31 @@ const SPLIT_PRESETS = [
 
 type CalStep = "idle" | "i" | "a" | "u" | "done";
 
-function VowelTunerContent() {
-  const searchParams = useSearchParams();
+export default function TunerPage() {
   const { state, activePlayer, setPlayerCalibration } = useApp();
 
-  const initialFocus = searchParams.get("focus") || "ih";
-  const initialCompare = searchParams.get("compare") || "iy";
-
-  const [selectedId, setSelectedId] = useState(
-    getVowelTarget(initialFocus)?.id ?? "ih"
-  );
-  const [compareId, setCompareId] = useState<string | undefined>(
-    getVowelTarget(initialCompare)?.id ?? "iy"
-  );
+  const [selectedId, setSelectedId] = useState("ih");
+  const [compareId, setCompareId] = useState<string | undefined>("iy");
   const [showAll14, setShowAll14] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled || typeof window === "undefined") return;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const focus = params.get("focus");
+        const compare = params.get("compare");
+        if (focus && getVowelTarget(focus)) setSelectedId(focus);
+        if (compare && getVowelTarget(compare)) setCompareId(compare);
+      } catch {
+        // ignore
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [tracking, setTracking] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -598,19 +608,5 @@ function VowelTunerContent() {
         )}
       </section>
     </div>
-  );
-}
-
-export default function TunerPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="surface-card rounded-3xl p-6 text-center text-sm text-[#57534E]">
-          Loading Vowel Tuner…
-        </div>
-      }
-    >
-      <VowelTunerContent />
-    </Suspense>
   );
 }
