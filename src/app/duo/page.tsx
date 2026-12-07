@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { CHAPTERS, Chapter, MinimalPair, getChapterBySlug } from "@/data/curriculum";
 import { useApp } from "@/context/AppContext";
+import { pickText } from "@/lib/i18n";
 import {
   RecordedClip,
   VoiceRecorder,
@@ -45,6 +46,8 @@ type DuoPhase =
 
 export default function DuoPage() {
   const { state, recordDuoSession } = useApp();
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
 
   const [selectedSlug, setSelectedSlug] = useState<string>("all");
 
@@ -63,6 +66,7 @@ export default function DuoPage() {
       cancelled = true;
     };
   }, []);
+
   const [roundCount, setRoundCount] = useState<number>(5);
   const [includeSpicy, setIncludeSpicy] = useState<boolean>(state.spicyPackEnabled);
   const [speakerId, setSpeakerId] = useState<"p1" | "p2">(state.activePlayerId);
@@ -110,7 +114,6 @@ export default function DuoPage() {
       }
     }
 
-    // Fisher-Yates shuffle
     for (let i = allPairs.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [allPairs[i], allPairs[j]] = [allPairs[j], allPairs[i]];
@@ -172,7 +175,10 @@ export default function DuoPage() {
       setIsRecording(true);
     } catch {
       setMicError(
-        "Microphone unavailable — use Demo Record below to test the pass-the-phone flow."
+        t(
+          "Live microphone is blocked inside embedded previews (requires HTTPS or running directly in your browser). Tap Demo Recording below to play!",
+          "El micrófono está bloqueado en vistas previas embebidas (requiere HTTPS o abrir en tu navegador). ¡Usa Grabación Demo abajo para probar!"
+        )
       );
     }
   };
@@ -229,10 +235,13 @@ export default function DuoPage() {
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
-          Can They Tell?
+          {t("Can They Tell?", "¿Se Entiende?")}
         </h1>
         <p className="text-xs text-[#57534E]">
-          Couples &amp; Friends pass-the-phone mode · ¿Se entiende la diferencia?
+          {t(
+            "Couples & Friends pass-the-phone mode · ¿Se entiende la diferencia?",
+            "Modo parejas y amigos pasando el teléfono · ¿Adivinan qué dijiste?"
+          )}
         </p>
       </div>
 
@@ -242,12 +251,12 @@ export default function DuoPage() {
           {/* Speaker vs Listener Role Cards */}
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-              Roles
+              {t("Roles", "Turnos")}
             </div>
             <div className="mt-2 flex items-center gap-2">
               <div className="flex-1 rounded-2xl border border-[#0F5C6E]/30 bg-[#E6F2F4] p-3 text-center">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-[#0F5C6E]">
-                  Speaker (Secret)
+                  {t("Speaker (Secret)", "Habla (Secreto)")}
                 </div>
                 <div className="mt-1 text-xl">{speaker.avatarEmoji}</div>
                 <div className="text-sm font-semibold text-[#1C1917]">
@@ -258,15 +267,15 @@ export default function DuoPage() {
               <button
                 type="button"
                 onClick={() => setSpeakerId(speakerId === "p1" ? "p2" : "p1")}
-                aria-label="Swap speaker and listener"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E5DAC9] bg-[#FFFDF9] text-[#1C1917] shadow-xs transition active:scale-90"
+                aria-label={t("Swap speaker and listener", "Intercambiar roles")}
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#E5DAC9] bg-[#FFFDF9] text-[#1C1917] shadow-xs transition active:scale-90"
               >
                 <ArrowLeftRight className="h-4 w-4" />
               </button>
 
               <div className="flex-1 rounded-2xl border border-[#D95D39]/30 bg-[#FBECE7] p-3 text-center">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-[#B64424]">
-                  Listener (Guesses)
+                  {t("Listener (Guesses)", "Escucha (Adivina)")}
                 </div>
                 <div className="mt-1 text-xl">{listener.avatarEmoji}</div>
                 <div className="text-sm font-semibold text-[#1C1917]">
@@ -282,7 +291,7 @@ export default function DuoPage() {
               htmlFor="duo-chapter-select"
               className="text-xs font-bold uppercase tracking-wider text-[#78716C]"
             >
-              Sound Deck
+              {t("Sound Deck", "Mazo de sonidos")}
             </label>
             <select
               id="duo-chapter-select"
@@ -290,10 +299,12 @@ export default function DuoPage() {
               onChange={(e) => setSelectedSlug(e.target.value)}
               className="mt-1.5 w-full rounded-2xl border border-[#E5DAC9] bg-[#FAF6F0] px-3.5 py-2.5 text-sm font-semibold text-[#1C1917] focus:border-[#0F5C6E] focus:outline-none"
             >
-              <option value="all">Mix All Chapters (Surprise Deck)</option>
+              <option value="all">
+                {t("Mix All Chapters (Surprise Deck)", "Mezclar todos los capítulos")}
+              </option>
               {availableChapters.map((c) => (
                 <option key={c.slug} value={c.slug}>
-                  {c.isSpicy ? "🔥 " : `Ch. ${c.number}: `}
+                  {c.isSpicy ? "🔥 " : `${t("Ch.", "Cap.")} ${c.number}: `}
                   {c.title} ({c.soundA.ipa} vs {c.soundB.ipa})
                 </option>
               ))}
@@ -308,13 +319,13 @@ export default function DuoPage() {
                   key={n}
                   type="button"
                   onClick={() => setRoundCount(n)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                     roundCount === n
                       ? "bg-[#1C1917] text-white"
                       : "bg-[#F2EADF] text-[#57534E]"
                   }`}
                 >
-                  {n} Rounds
+                  {n} {t("Rounds", "Rondas")}
                 </button>
               ))}
             </div>
@@ -322,37 +333,49 @@ export default function DuoPage() {
             <button
               type="button"
               onClick={() => setIncludeSpicy((s) => !s)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                 includeSpicy
                   ? "border-[#D95D39]/40 bg-[#FCF1DF] text-[#B77014]"
                   : "border-[#E5DAC9] bg-[#FAF6F0] text-[#78716C]"
               }`}
             >
               <Flame className="h-3.5 w-3.5" />
-              Spicy Pack {includeSpicy ? "ON" : "OFF"}
+              {t("Spicy Pack", "Picante")} {includeSpicy ? "ON" : "OFF"}
             </button>
           </div>
 
           {/* How it works mini-guide */}
           <ol className="space-y-1.5 rounded-2xl bg-[#F5EFE6] p-3.5 text-xs text-[#57534E]">
             <li>
-              <strong className="text-[#1C1917]">1.</strong> {speaker.name} secretly gets one word of a minimal pair inside a sentence and records it.
+              <strong className="text-[#1C1917]">1.</strong>{" "}
+              {t(
+                `${speaker.name} secretly gets one word of a minimal pair inside a sentence and records it.`,
+                `${speaker.name} recibe en secreto una palabra del par mínimo dentro de una frase y la graba.`
+              )}
             </li>
             <li>
-              <strong className="text-[#1C1917]">2.</strong> Pass the phone to {listener.name} — they listen and tap which word they heard.
+              <strong className="text-[#1C1917]">2.</strong>{" "}
+              {t(
+                `Pass the phone to ${listener.name} — they listen and tap which word they heard.`,
+                `Pasa el teléfono a ${listener.name} — escucha y toca qué palabra oyó.`
+              )}
             </li>
             <li>
-              <strong className="text-[#1C1917]">3.</strong> Reveal if it landed clearly, plus instant bilingual coaching if it drifted!
+              <strong className="text-[#1C1917]">3.</strong>{" "}
+              {t(
+                "Reveal if it landed clearly, plus instant bilingual coaching if it drifted!",
+                "¡Descubre si se entendió claro y recibe un consejo rápido de articulación!"
+              )}
             </li>
           </ol>
 
           <button
             type="button"
             onClick={startGame}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F5C6E] px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition active:scale-[0.98] hover:bg-[#0B4755]"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0F5C6E] px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition active:scale-[0.98] hover:bg-[#0B4755]"
           >
             <Users className="h-4 w-4" />
-            Start {roundCount}-Round Session
+            {t(`Start ${roundCount}-Round Session`, `Empezar partida (${roundCount} rondas)`)}
           </button>
         </div>
       )}
@@ -361,25 +384,31 @@ export default function DuoPage() {
       {phase === "speaker-shield" && currentRound && (
         <div className="surface-card animate-fade-up rounded-3xl p-6 text-center">
           <div className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-            Round {roundIndex + 1} of {rounds.length}
+            {t(`Round ${roundIndex + 1} of ${rounds.length}`, `Ronda ${roundIndex + 1} de ${rounds.length}`)}
           </div>
           <div className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E6F2F4] text-3xl">
             {speaker.avatarEmoji}
           </div>
           <h2 className="font-display mt-3 text-2xl font-semibold text-[#1C1917]">
-            Hand phone to {speaker.name}
+            {t(`Hand phone to ${speaker.name}`, `Pasa el teléfono a ${speaker.name}`)}
           </h2>
           <p className="mt-1.5 text-xs text-[#57534E]">
-            Make sure {listener.name} isn&apos;t peeking at the screen!
+            {t(
+              `Make sure ${listener.name} isn't peeking at the screen!`,
+              `¡Asegúrate de que ${listener.name} no esté mirando la pantalla!`
+            )}
           </p>
 
           <button
             type="button"
             onClick={() => setPhase("speaker-record")}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F5C6E] px-4 py-3.5 text-sm font-semibold text-white transition active:scale-[0.98]"
+            className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0F5C6E] px-4 py-3.5 text-sm font-semibold text-white transition active:scale-[0.98]"
           >
             <Eye className="h-4 w-4" />
-            I&apos;m {speaker.name} — Reveal Secret Sentence
+            {t(
+              `I'm ${speaker.name} — Reveal Secret Sentence`,
+              `Soy ${speaker.name} — Ver frase secreta`
+            )}
           </button>
         </div>
       )}
@@ -389,22 +418,22 @@ export default function DuoPage() {
         <div className="surface-card animate-fade-up space-y-4 rounded-3xl p-5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#0F5C6E]">
-              {speaker.avatarEmoji} {speaker.name}&apos;s Secret Word
+              {speaker.avatarEmoji} {t(`${speaker.name}'s Secret Word`, `Palabra secreta de ${speaker.name}`)}
             </span>
             <span className="font-ipa rounded-md bg-[#F2EADF] px-2 py-0.5 text-[#57534E]">
               {currentRound.chapter.title}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#FAF6F0] p-4 text-center border border-[#E5DAC9]">
+          <div className="rounded-2xl border border-[#E5DAC9] bg-[#FAF6F0] p-4 text-center">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
-              Say this sentence naturally
+              {t("Say this sentence naturally", "Di esta frase con naturalidad")}
             </div>
             <div className="font-display mt-2 text-2xl font-semibold leading-snug text-[#1C1917]">
               {secretSentence}
             </div>
             <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#E6F2F4] px-3 py-1 text-xs font-semibold text-[#0F5C6E]">
-              Secret target: <strong>{secretWord}</strong>{" "}
+              {t("Secret target:", "Objetivo secreto:")} <strong>{secretWord}</strong>{" "}
               <span className="font-ipa">
                 ({currentRound.secretSide === "A" ? currentRound.pair.ipaA : currentRound.pair.ipaB})
               </span>
@@ -413,8 +442,8 @@ export default function DuoPage() {
 
           {secretSound && (
             <p className="rounded-xl bg-[#F5EFE6] px-3 py-2 text-xs text-[#57534E]">
-              <strong className="text-[#1C1917]">Quick cue:</strong>{" "}
-              {state.cueLanguage === "es" ? secretSound.cueEs : secretSound.cueEn}
+              <strong className="text-[#1C1917]">{t("Quick cue:", "Tip rápido:")}</strong>{" "}
+              {lang === "es" ? secretSound.cueEs : secretSound.cueEn}
             </p>
           )}
 
@@ -427,12 +456,16 @@ export default function DuoPage() {
               <button
                 type="button"
                 onClick={toggleRecord}
-                className={`relative z-10 flex h-16 w-16 items-center justify-center rounded-full shadow-md transition active:scale-95 ${
+                className={`relative z-10 flex h-16 w-16 cursor-pointer items-center justify-center rounded-full shadow-md transition active:scale-95 ${
                   isRecording
                     ? "bg-[#D95D39] text-white"
                     : "bg-[#1C1917] text-white"
                 }`}
-                aria-label={isRecording ? "Stop recording" : "Start recording"}
+                aria-label={
+                  isRecording
+                    ? t("Stop recording", "Detener grabación")
+                    : t("Start recording", "Grabar")
+                }
               >
                 {isRecording ? (
                   <Square className="h-5 w-5 fill-current" />
@@ -443,20 +476,23 @@ export default function DuoPage() {
             </div>
             <span className="mt-2 text-xs font-medium text-[#57534E]">
               {isRecording
-                ? "Recording… tap to finish"
+                ? t("Recording… tap to finish", "Grabando… toca para terminar")
                 : recordedClip
-                  ? `Recorded (${(recordedClip.durationMs / 1000).toFixed(1)}s) — re-record or hide & pass`
-                  : "Tap to record your sentence"}
+                  ? t(
+                      `Recorded (${(recordedClip.durationMs / 1000).toFixed(1)}s) — re-record or hide & pass`,
+                      `Grabado (${(recordedClip.durationMs / 1000).toFixed(1)}s) — repite o pasa el teléfono`
+                    )
+                  : t("Tap to record your sentence", "Toca para grabar tu frase")}
             </span>
 
             {!isRecording && !recordedClip && (
               <button
                 type="button"
                 onClick={useDemoRecord}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#78716C] hover:text-[#0F5C6E]"
+                className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F2EADF] px-3 py-1 text-[11px] font-semibold text-[#57534E] hover:text-[#0F5C6E]"
               >
                 <Wand2 className="h-3 w-3" />
-                No mic? Create Demo Recording
+                {t("No mic? Create Demo Recording", "¿Sin micrófono? Crear Grabación Demo")}
               </button>
             )}
           </div>
@@ -472,18 +508,18 @@ export default function DuoPage() {
               <button
                 type="button"
                 onClick={playRecorded}
-                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC9] bg-[#FFFDF9] px-4 py-3 text-xs font-semibold text-[#1C1917]"
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC9] bg-[#FFFDF9] px-4 py-3 text-xs font-semibold text-[#1C1917]"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                Preview
+                {t("Preview", "Oír")}
               </button>
               <button
                 type="button"
                 onClick={() => setPhase("listener-shield")}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#D95D39] px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.98]"
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#D95D39] px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.98]"
               >
                 <EyeOff className="h-4 w-4" />
-                Hide Word &amp; Pass to {listener.name}
+                {t(`Hide Word & Pass to ${listener.name}`, `Ocultar y pasar a ${listener.name}`)}
               </button>
             </div>
           )}
@@ -497,17 +533,20 @@ export default function DuoPage() {
             {listener.avatarEmoji}
           </div>
           <h2 className="font-display mt-3 text-2xl font-semibold text-[#1C1917]">
-            Pass phone to {listener.name}
+            {t(`Pass phone to ${listener.name}`, `Pasa el teléfono a ${listener.name}`)}
           </h2>
           <p className="mt-1.5 text-xs text-[#57534E]">
-            The secret word is hidden. Listen to {speaker.name}&apos;s recording and tap which word you heard!
+            {t(
+              `The secret word is hidden. Listen to ${speaker.name}'s recording and tap which word you heard!`,
+              `La palabra secreta está oculta. Escucha la grabación de ${speaker.name} y toca cuál palabra oíste.`
+            )}
           </p>
           <button
             type="button"
             onClick={() => setPhase("listener-guess")}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#D95D39] px-4 py-3.5 text-sm font-semibold text-white transition active:scale-[0.98]"
+            className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#D95D39] px-4 py-3.5 text-sm font-semibold text-white transition active:scale-[0.98]"
           >
-            I&apos;m {listener.name} — Let&apos;s Listen
+            {t(`I'm ${listener.name} — Let's Listen`, `Soy ${listener.name} — Escuchar`)}
           </button>
         </div>
       )}
@@ -516,26 +555,33 @@ export default function DuoPage() {
       {phase === "listener-guess" && currentRound && (
         <div className="surface-card animate-fade-up space-y-5 rounded-3xl p-5 text-center">
           <div className="text-xs font-bold uppercase tracking-wider text-[#B64424]">
-            {listener.avatarEmoji} {listener.name}&apos;s Turn · Round {roundIndex + 1}/{rounds.length}
+            {listener.avatarEmoji}{" "}
+            {t(
+              `${listener.name}'s Turn · Round ${roundIndex + 1}/${rounds.length}`,
+              `Turno de ${listener.name} · Ronda ${roundIndex + 1}/${rounds.length}`
+            )}
           </div>
 
           <button
             type="button"
             onClick={playRecorded}
-            className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#D95D39] text-white shadow-md transition active:scale-95 ${
+            className={`mx-auto flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-[#D95D39] text-white shadow-md transition active:scale-95 ${
               playingClip ? "ring-4 ring-[#D95D39]/25" : ""
             }`}
-            aria-label={`Play ${speaker.name}'s recording`}
+            aria-label={t(`Play ${speaker.name}'s recording`, `Reproducir audio de ${speaker.name}`)}
           >
             <Play className="ml-0.5 h-8 w-8 fill-current" />
           </button>
           <p className="text-xs text-[#57534E]">
-            Tap to play {speaker.name}&apos;s voice (replay as many times as you like)
+            {t(
+              `Tap to play ${speaker.name}'s voice (replay as many times as you like)`,
+              `Toca para oír la voz de ${speaker.name} (puedes repetir las veces que quieras)`
+            )}
           </p>
 
           <div>
             <div className="text-xs font-semibold text-[#1C1917]">
-              Which word did you hear?
+              {t("Which word did you hear?", "¿Qué palabra escuchaste?")}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
               {(["A", "B"] as const).map((side) => {
@@ -548,7 +594,7 @@ export default function DuoPage() {
                     key={side}
                     type="button"
                     onClick={() => handleListenerPick(side)}
-                    className="rounded-2xl border-2 border-[#E5DAC9] bg-[#FAF6F0] px-3 py-4 transition active:scale-[0.98] hover:border-[#0F5C6E]"
+                    className="cursor-pointer rounded-2xl border-2 border-[#E5DAC9] bg-[#FAF6F0] px-3 py-4 transition active:scale-[0.98] hover:border-[#0F5C6E]"
                   >
                     <div className="font-display text-2xl font-semibold text-[#1C1917]">
                       {word}
@@ -571,11 +617,12 @@ export default function DuoPage() {
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <h2 className="font-display text-2xl font-semibold text-[#1E593F]">
-                They could tell!
+                {t("They could tell!", "¡Sí se entendió!")}
               </h2>
               <p className="text-sm text-[#57534E]">
-                {speaker.name} said <strong className="text-[#1C1917]">&ldquo;{secretWord}&rdquo;</strong> and{" "}
-                {listener.name} heard it loud and clear.
+                {speaker.name} {t("said", "dijo")}{" "}
+                <strong className="text-[#1C1917]">&ldquo;{secretWord}&rdquo;</strong>{" "}
+                {t(`and ${listener.name} heard it loud and clear.`, `y ${listener.name} la distinguió perfecto.`)}
               </p>
             </>
           ) : (
@@ -584,11 +631,12 @@ export default function DuoPage() {
                 <XCircle className="h-8 w-8" />
               </div>
               <h2 className="font-display text-2xl font-semibold text-[#B64424]">
-                Plot twist!
+                {t("Plot twist!", "¡Giro inesperado!")}
               </h2>
               <p className="text-sm text-[#57534E]">
-                {speaker.name} meant <strong className="text-[#1C1917]">&ldquo;{secretWord}&rdquo;</strong>, but{" "}
-                {listener.name} heard{" "}
+                {speaker.name} {t("meant", "quiso decir")}{" "}
+                <strong className="text-[#1C1917]">&ldquo;{secretWord}&rdquo;</strong>,{" "}
+                {t(`but ${listener.name} heard`, `pero ${listener.name} escuchó`)}{" "}
                 <strong className="text-[#B64424]">
                   &ldquo;
                   {listenerChoice === "A"
@@ -606,10 +654,10 @@ export default function DuoPage() {
             <button
               type="button"
               onClick={playRecorded}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E5DAC9] bg-[#FAF6F0] px-3 py-2.5 text-xs font-semibold text-[#1C1917]"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E5DAC9] bg-[#FAF6F0] px-3 py-2.5 text-xs font-semibold text-[#1C1917]"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              {speaker.name}&apos;s Take
+              {t(`${speaker.name}'s Take`, `Audio de ${speaker.name}`)}
             </button>
             <button
               type="button"
@@ -618,29 +666,35 @@ export default function DuoPage() {
                   fallbackVowelId: secretSound?.vowelId,
                 })
               }
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#E6F2F4] px-3 py-2.5 text-xs font-semibold text-[#0F5C6E]"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#E6F2F4] px-3 py-2.5 text-xs font-semibold text-[#0F5C6E]"
             >
               <Volume2 className="h-3.5 w-3.5" />
-              Native Model
+              {t("Native Model", "Modelo Nativo")}
             </button>
           </div>
 
           {secretSound && (
             <div className="rounded-2xl bg-[#F5EFE6] p-3 text-left text-xs leading-relaxed">
               <div className="font-semibold text-[#1C1917]">
-                Articulation tip for {secretSound.ipa}
+                {t(`Articulation tip for ${secretSound.ipa}`, `Guía para ${secretSound.ipa}`)}
               </div>
-              <p className="mt-1 text-[#1C1917]">{secretSound.cueEn}</p>
-              <p className="mt-0.5 text-[#57534E]">{secretSound.cueEs}</p>
+              {(lang === "en" || lang === "both") && (
+                <p className="mt-1 text-[#1C1917]">{secretSound.cueEn}</p>
+              )}
+              {(lang === "es" || lang === "both") && (
+                <p className="mt-0.5 text-[#57534E]">{secretSound.cueEs}</p>
+              )}
             </div>
           )}
 
           <button
             type="button"
             onClick={nextRoundOrFinish}
-            className="w-full rounded-2xl bg-[#1C1917] px-4 py-3.5 text-sm font-semibold text-white transition active:scale-[0.98]"
+            className="w-full cursor-pointer rounded-2xl bg-[#1C1917] px-4 py-3.5 text-sm font-semibold text-white transition active:scale-[0.98]"
           >
-            {roundIndex + 1 >= rounds.length ? "See Session Score" : "Next Round →"}
+            {roundIndex + 1 >= rounds.length
+              ? t("See Session Score", "Ver resultado final")
+              : t("Next Round →", "Siguiente ronda →")}
           </button>
         </div>
       )}
@@ -653,10 +707,12 @@ export default function DuoPage() {
           </div>
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#1C1917]">
-              {results.filter((r) => r.understood).length} / {results.length} Understood!
+              {results.filter((r) => r.understood).length} / {results.length}{" "}
+              {t("Understood!", "Entendidas")}
             </h2>
             <p className="mt-1 text-xs text-[#57534E]">
-              {speaker.name} spoke · {listener.name} guessed
+              {speaker.name} {t("spoke", "habló")} · {listener.name}{" "}
+              {t("guessed", "adivinó")}
             </p>
           </div>
 
@@ -673,18 +729,18 @@ export default function DuoPage() {
                 >
                   <div>
                     <span className="font-semibold text-[#1C1917]">{targetWord}</span>{" "}
-                    <span className="text-[#78716C]">
-                      ({r.round.chapter.title})
-                    </span>
+                    <span className="text-[#78716C]">({r.round.chapter.title})</span>
                   </div>
                   {r.understood ? (
-                    <span className="font-semibold text-[#2E7D5B]">Clear ✓</span>
+                    <span className="font-semibold text-[#2E7D5B]">
+                      {t("Clear ✓", "Clara ✓")}
+                    </span>
                   ) : (
                     <Link
                       href={`/chapter/${r.round.chapter.slug}`}
                       className="font-semibold text-[#B64424] underline"
                     >
-                      Heard &ldquo;{guessedWord}&rdquo; · Drill →
+                      {t(`Heard "${guessedWord}" · Drill →`, `Oyó "${guessedWord}" · Practicar →`)}
                     </Link>
                   )}
                 </div>
@@ -699,18 +755,18 @@ export default function DuoPage() {
                 setSpeakerId(listenerId);
                 setPhase("setup");
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#0F5C6E] px-4 py-3 text-xs font-semibold text-white"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-[#0F5C6E] px-4 py-3 text-xs font-semibold text-white"
             >
               <ArrowLeftRight className="h-4 w-4" />
-              Swap Roles
+              {t("Swap Roles", "Cambiar turnos")}
             </button>
             <button
               type="button"
               onClick={() => setPhase("setup")}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC9] bg-[#FFFDF9] px-4 py-3 text-xs font-semibold text-[#1C1917]"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC9] bg-[#FFFDF9] px-4 py-3 text-xs font-semibold text-[#1C1917]"
             >
               <RotateCcw className="h-4 w-4" />
-              New Deck
+              {t("New Deck", "Nuevo mazo")}
             </button>
           </div>
         </div>

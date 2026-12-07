@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Chapter } from "@/data/curriculum";
 import { useApp } from "@/context/AppContext";
+import { pickText } from "@/lib/i18n";
 import { DualMasteryRing } from "@/components/DualMasteryRing";
 import { EarTrainingDrill } from "@/components/EarTrainingDrill";
 import { VoiceCoachDrill } from "@/components/VoiceCoachDrill";
@@ -21,6 +22,9 @@ import { MouthCueCard } from "@/components/MouthCueCard";
 export function ChapterStudio({ chapter }: { chapter: Chapter }) {
   const { state, getChapterMastery, setCueLanguage, setLastChapterSlug } = useApp();
   const [activeTab, setActiveTab] = useState<"ear" | "voice">("ear");
+
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
 
   useEffect(() => {
     if (!chapter.isSpicy) {
@@ -39,7 +43,7 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#57534E] hover:text-[#1C1917]"
         >
           <ArrowLeft className="h-4 w-4" />
-          All Chapters
+          {t("All Chapters", "Todos los capítulos")}
         </Link>
 
         <div className="flex items-center gap-1.5">
@@ -49,7 +53,7 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
               className="inline-flex items-center gap-1 rounded-full bg-[#E6F2F4] px-2.5 py-1 text-[11px] font-semibold text-[#0F5C6E]"
             >
               <AudioWaveform className="h-3.5 w-3.5" />
-              Open in Tuner
+              {t("Open in Tuner", "Abrir en Afinador")}
             </Link>
           )}
           <Link
@@ -57,7 +61,7 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
             className="inline-flex items-center gap-1 rounded-full bg-[#FBECE7] px-2.5 py-1 text-[11px] font-semibold text-[#B64424]"
           >
             <Users className="h-3.5 w-3.5" />
-            Duo
+            {t("Duo", "Pareja")}
           </Link>
         </div>
       </div>
@@ -68,7 +72,9 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-[#78716C]">
               <span>
-                {chapter.isSpicy ? "Bonus Pack" : `Chapter ${chapter.number}`}
+                {chapter.isSpicy
+                  ? t("Bonus Pack", "Pack Extra")
+                  : `${t("Chapter", "Capítulo")} ${chapter.number}`}
               </span>
               <span>·</span>
               <span className="font-ipa text-[#0F5C6E]">
@@ -80,7 +86,7 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
             </h1>
             <p className="text-xs font-medium text-[#57534E]">
               {chapter.subtitleEs} ·{" "}
-              {state.cueLanguage === "es" ? chapter.taglineEs : chapter.taglineEn}
+              {lang === "es" ? chapter.taglineEs : chapter.taglineEn}
             </p>
           </div>
           <DualMasteryRing
@@ -100,15 +106,16 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
           <div className="flex items-center gap-1.5 font-semibold text-[#1C1917]">
             <AlertCircle className="h-3.5 w-3.5 text-[#D95D39]" />
             <span>
-              {state.cueLanguage === "es"
-                ? "¿Por qué cuesta en español?"
-                : "Why Spanish speakers mix these up"}
+              {t(
+                "Why Spanish speakers mix these up",
+                "¿Por qué cuesta este contraste en español?"
+              )}
             </span>
           </div>
-          {(state.cueLanguage === "en" || state.cueLanguage === "both") && (
+          {(lang === "en" || lang === "both") && (
             <p className="mt-1 text-[#1C1917]">{chapter.spanishTrapEn}</p>
           )}
-          {(state.cueLanguage === "es" || state.cueLanguage === "both") && (
+          {(lang === "es" || lang === "both") && (
             <p className="mt-1 text-[#57534E]">{chapter.spanishTrapEs}</p>
           )}
         </div>
@@ -119,14 +126,14 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
         <button
           type="button"
           onClick={() => setActiveTab("ear")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-all ${
+          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-all ${
             activeTab === "ear"
               ? "bg-[#FFFDF9] text-[#0F5C6E] shadow-xs"
               : "text-[#78716C] hover:text-[#1C1917]"
           }`}
         >
           <Ear className="h-4 w-4" />
-          <span>Ear Training</span>
+          <span>{t("Ear Training", "Entrenar Oído")}</span>
           {mastery.earUnlocked && (
             <CheckCircle2 className="h-3.5 w-3.5 text-[#2E7D5B]" />
           )}
@@ -135,14 +142,14 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
         <button
           type="button"
           onClick={() => setActiveTab("voice")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-all ${
+          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-all ${
             activeTab === "voice"
               ? "bg-[#FFFDF9] text-[#D95D39] shadow-xs"
               : "text-[#78716C] hover:text-[#1C1917]"
           }`}
         >
           <Mic className="h-4 w-4" />
-          <span>Voice Drills</span>
+          <span>{t("Voice Drills", "Práctica de Voz")}</span>
           {mastery.voiceUnlocked && (
             <CheckCircle2 className="h-3.5 w-3.5 text-[#2E7D5B]" />
           )}
@@ -160,19 +167,19 @@ export function ChapterStudio({ chapter }: { chapter: Chapter }) {
           {/* Side-by-side Sound A & B EN/ES Articulation Reference */}
           <div className="space-y-2.5 pt-1">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-              Articulation Cues ({state.cueLanguage.toUpperCase()})
+              {t("Articulation Cues", "Guías de Articulación")} ({lang.toUpperCase()})
             </h2>
             <MouthCueCard
               sound={chapter.soundA}
               accent="teal"
-              cueLanguage={state.cueLanguage}
+              cueLanguage={lang}
               onChangeLanguage={setCueLanguage}
               compact
             />
             <MouthCueCard
               sound={chapter.soundB}
               accent="coral"
-              cueLanguage={state.cueLanguage}
+              cueLanguage={lang}
               compact
             />
           </div>

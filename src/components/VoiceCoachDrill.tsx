@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Chapter } from "@/data/curriculum";
 import { useApp } from "@/context/AppContext";
+import { pickText } from "@/lib/i18n";
 import { AssessmentResult, CoachingFeedback } from "@/lib/ai/types";
 import { speakAmericanEnglish } from "@/lib/audio/speech-engine";
 import {
@@ -104,6 +105,9 @@ function highlightFocusWords(text: string, focusWords: string[]) {
 
 export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
   const { state, activePlayer, setCueLanguage, recordVoiceDrill } = useApp();
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
+
   const [mode, setMode] = useState<DrillCategory>("pairs");
   const [itemIndex, setItemIndex] = useState(0);
 
@@ -178,7 +182,12 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
       setCoaching(data.coaching);
       recordVoiceDrill(chapter.slug, data.assessment.closenessScore);
     } catch {
-      setMicError("Could not evaluate audio clip. Please try again.");
+      setMicError(
+        t(
+          "Could not evaluate audio clip. Please try again.",
+          "No se pudo evaluar el audio. Intenta de nuevo."
+        )
+      );
     } finally {
       setEvaluating(false);
     }
@@ -204,7 +213,10 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
       setIsRecording(true);
     } catch {
       setMicError(
-        "Microphone permission unavailable. You can still test the full scoring & A/B flow with Demo Take below."
+        t(
+          "Live microphone is blocked inside embedded previews (requires HTTPS or running directly in your browser). Use Demo Take below to test scoring & A/B playback!",
+          "El micrófono está bloqueado en vistas previas embebidas (requiere HTTPS o abrir la app directo en tu navegador). ¡Usa Toma Demo abajo para probar la evaluación y A/B!"
+        )
       );
     }
   };
@@ -254,18 +266,18 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
     <div className="space-y-4">
       {/* 4 Drill Category Pills */}
       <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-[#F2EADF] p-1">
-        {MODE_TABS.map((t) => (
+        {MODE_TABS.map((tab) => (
           <button
-            key={t.id}
+            key={tab.id}
             type="button"
-            onClick={() => switchMode(t.id)}
-            className={`rounded-xl py-2 text-xs font-semibold transition-all ${
-              mode === t.id
+            onClick={() => switchMode(tab.id)}
+            className={`cursor-pointer rounded-xl py-2 text-xs font-semibold transition-all ${
+              mode === tab.id
                 ? "bg-[#FFFDF9] text-[#1C1917] shadow-xs"
                 : "text-[#78716C] hover:text-[#1C1917]"
             }`}
           >
-            {state.cueLanguage === "es" ? t.labelEs : t.label}
+            {lang === "es" ? tab.labelEs : tab.label}
           </button>
         ))}
       </div>
@@ -274,14 +286,14 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
       <div className="surface-card rounded-3xl p-5">
         <div className="flex items-center justify-between text-xs text-[#78716C]">
           <span className="font-ipa rounded-md bg-[#F2EADF] px-2 py-0.5 font-semibold text-[#1C1917]">
-            Target {activeSound.ipa}
+            {t("Target", "Objetivo")} {activeSound.ipa}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => navigateItem(-1)}
-              aria-label="Previous prompt"
-              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-[#F2EADF]"
+              aria-label={t("Previous prompt", "Anterior")}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:bg-[#F2EADF]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -291,8 +303,8 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
             <button
               type="button"
               onClick={() => navigateItem(1)}
-              aria-label="Next prompt"
-              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-[#F2EADF]"
+              aria-label={t("Next prompt", "Siguiente")}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:bg-[#F2EADF]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -322,22 +334,22 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
           <button
             type="button"
             onClick={() => playNative(false)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
               playingSide === "native"
                 ? "bg-[#0F5C6E] text-white"
                 : "bg-[#E6F2F4] text-[#0F5C6E]"
             }`}
           >
             <Volume2 className="h-3.5 w-3.5" />
-            Native Reference
+            {t("Native Reference", "Modelo Nativo")}
           </button>
           <button
             type="button"
             onClick={() => playNative(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#E5DAC9] bg-[#FAF6F0] px-3 py-2 text-xs font-semibold text-[#57534E] active:scale-95"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E5DAC9] bg-[#FAF6F0] px-3 py-2 text-xs font-semibold text-[#57534E] active:scale-95"
           >
             <Turtle className="h-3.5 w-3.5 text-[#0F5C6E]" />
-            Slow
+            {t("Slow", "Lento")}
           </button>
         </div>
 
@@ -351,8 +363,12 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
               type="button"
               onClick={handleToggleRecord}
               disabled={evaluating}
-              aria-label={isRecording ? "Stop recording" : "Record your voice"}
-              className={`relative z-10 flex h-18 w-18 items-center justify-center rounded-full shadow-md transition-all active:scale-95 ${
+              aria-label={
+                isRecording
+                  ? t("Stop recording", "Detener grabación")
+                  : t("Record your voice", "Grabar tu voz")
+              }
+              className={`relative z-10 flex h-18 w-18 cursor-pointer items-center justify-center rounded-full shadow-md transition-all active:scale-95 ${
                 isRecording
                   ? "bg-[#D95D39] text-white"
                   : "bg-[#1C1917] text-[#FAF6F0] hover:bg-[#2E2A27]"
@@ -368,12 +384,10 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
 
           <div className="mt-2.5 text-xs font-medium text-[#57534E]">
             {isRecording
-              ? "Listening… tap to stop & score"
+              ? t("Listening… tap to stop & score", "Escuchando… toca para evaluar")
               : evaluating
-                ? "Analyzing acoustics…"
-                : state.cueLanguage === "es"
-                  ? "Toca para grabar tu voz"
-                  : "Tap to record your voice"}
+                ? t("Analyzing acoustics…", "Analizando acústica…")
+                : t("Tap to record your voice", "Toca para grabar tu voz")}
           </div>
 
           {/* Live mic level bars */}
@@ -381,7 +395,10 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
             <div className="mt-3 flex h-7 items-center gap-1">
               {Array.from({ length: 14 }).map((_, i) => {
                 const factor = Math.sin(((i + 1) / 15) * Math.PI);
-                const h = Math.max(18, Math.min(100, Math.round(liveLevel * factor * 120 + 18)));
+                const h = Math.max(
+                  18,
+                  Math.min(100, Math.round(liveLevel * factor * 120 + 18))
+                );
                 return (
                   <span
                     key={i}
@@ -397,10 +414,10 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
             <button
               type="button"
               onClick={handleDemoTake}
-              className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#78716C] hover:text-[#0F5C6E]"
+              className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F2EADF] px-3 py-1.5 text-[11px] font-semibold text-[#57534E] hover:text-[#0F5C6E]"
             >
               <Wand2 className="h-3 w-3" />
-              No mic? Try Demo Take
+              {t("No mic? Try Demo Take", "¿Sin micrófono? Probar Toma Demo")}
             </button>
           )}
 
@@ -417,26 +434,25 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
         <div className="surface-card animate-fade-up space-y-4 rounded-3xl p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-              Closeness Gauge
+              {t("Closeness Gauge", "Medidor de Cercanía")}
             </span>
             <span className="rounded-full bg-[#F2EADF] px-2.5 py-0.5 text-[10px] font-semibold text-[#57534E]">
               {assessment.provider === "azure-speech"
                 ? "Azure Speech"
-                : "Local Acoustic"}
+                : t("Local Acoustic", "Acústico Local")}
               {" · "}
-              {coaching.provider === "gemini-flash" ? "Gemini Flash" : "Local Coach"}
+              {coaching.provider === "gemini-flash"
+                ? "Gemini Flash"
+                : t("Local Coach", "Coach Local")}
             </span>
           </div>
 
-          <ClosenessGauge
-            assessment={assessment}
-            cueLanguage={state.cueLanguage}
-          />
+          <ClosenessGauge assessment={assessment} cueLanguage={lang} />
 
           {/* Instant Your Voice vs. Native A/B Playback */}
           <div className="rounded-2xl bg-[#F5EFE6] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-semibold text-[#57534E]">
-              <span>Instant A / B Comparison</span>
+              <span>{t("Instant A / B Comparison", "Comparación A / B al instante")}</span>
               <span className="font-ipa">
                 {(clip.durationMs / 1000).toFixed(1)}s
                 {clip.simulated ? " · demo" : ""}
@@ -460,26 +476,26 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
               <button
                 type="button"
                 onClick={playUserVoice}
-                className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
                   playingSide === "user"
                     ? "bg-[#D95D39] text-white"
-                    : "bg-[#FFFDF9] text-[#1C1917] border border-[#E5DAC9]"
+                    : "border border-[#E5DAC9] bg-[#FFFDF9] text-[#1C1917]"
                 }`}
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                A · Your Voice
+                {t("A · Your Voice", "A · Tu Voz")}
               </button>
               <button
                 type="button"
                 onClick={() => playNative(false)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
                   playingSide === "native"
                     ? "bg-[#0F5C6E] text-white"
-                    : "bg-[#FFFDF9] text-[#0F5C6E] border border-[#E5DAC9]"
+                    : "border border-[#E5DAC9] bg-[#FFFDF9] text-[#0F5C6E]"
                 }`}
               >
                 <Volume2 className="h-3.5 w-3.5" />
-                B · Native
+                {t("B · Native", "B · Nativo")}
               </button>
             </div>
           </div>
@@ -488,17 +504,13 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
           <div className="rounded-2xl border border-[#E5DAC9] bg-[#FAF6F0] p-3.5">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1C1917]">
               <Sparkles className="h-4 w-4 text-[#D95D39]" />
-              <span>
-                {state.cueLanguage === "es"
-                  ? coaching.headlineEs
-                  : coaching.headlineEn}
-              </span>
+              <span>{lang === "es" ? coaching.headlineEs : coaching.headlineEn}</span>
             </div>
             <div className="mt-1.5 space-y-1.5 text-xs leading-relaxed">
-              {(state.cueLanguage === "en" || state.cueLanguage === "both") && (
+              {(lang === "en" || lang === "both") && (
                 <p className="text-[#1C1917]">{coaching.tipEn}</p>
               )}
-              {(state.cueLanguage === "es" || state.cueLanguage === "both") && (
+              {(lang === "es" || lang === "both") && (
                 <p className="text-[#57534E]">{coaching.tipEs}</p>
               )}
             </div>
@@ -510,7 +522,7 @@ export function VoiceCoachDrill({ chapter }: { chapter: Chapter }) {
       <MouthCueCard
         sound={activeSound}
         accent={current.targetSide === "A" ? "teal" : "coral"}
-        cueLanguage={state.cueLanguage}
+        cueLanguage={lang}
         onChangeLanguage={setCueLanguage}
       />
     </div>

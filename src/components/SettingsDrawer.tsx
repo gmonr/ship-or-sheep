@@ -1,10 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Flame, Cpu, CheckCircle2, RotateCcw, Globe } from "lucide-react";
+import { X, Flame, Cpu, CheckCircle2, RotateCcw, Globe, Volume2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { ProviderStatus } from "@/lib/ai/types";
 import { CueLanguage } from "@/lib/storage/types";
+import { pickText } from "@/lib/i18n";
+import { playFeedbackTone } from "@/lib/audio/vowel-synth";
+import { speakAmericanEnglish } from "@/lib/audio/speech-engine";
 
 export function SettingsDrawer() {
   const {
@@ -20,6 +23,9 @@ export function SettingsDrawer() {
 
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -40,20 +46,23 @@ export function SettingsDrawer() {
         className="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-[#FAF6F0] p-5 shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-3 border-b border-[#E5DAC9]">
+        <div className="flex items-center justify-between border-b border-[#E5DAC9] pb-3">
           <div>
             <h2 className="font-display text-xl font-semibold text-[#1C1917]">
-              Coach Settings
+              {t("Coach Settings", "Ajustes del Coach")}
             </h2>
             <p className="text-xs text-[#57534E]">
-              Ajustes · Perfiles · Proveedores IA
+              {t(
+                "Profiles · Language · Audio · AI Providers",
+                "Perfiles · Idioma · Audio · Proveedores IA"
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSettingsOpen(false)}
-            aria-label="Close settings"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2EADF] text-[#1C1917] hover:bg-[#E5DAC9]"
+            aria-label={t("Close settings", "Cerrar ajustes")}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#F2EADF] text-[#1C1917] hover:bg-[#E5DAC9]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -63,7 +72,10 @@ export function SettingsDrawer() {
           {/* Two-player profile editor */}
           <section>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-              Two-Player Profiles (Duo & Sound Map)
+              {t(
+                "Two-Player Profiles (Duo & Sound Map)",
+                "Perfiles de 2 Jugadores (En Pareja y Mapa)"
+              )}
             </h3>
             <div className="mt-2 grid grid-cols-2 gap-2.5">
               {(["p1", "p2"] as const).map((pid) => {
@@ -72,7 +84,9 @@ export function SettingsDrawer() {
                   <div key={pid} className="surface-card rounded-2xl p-3">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#57534E]">
                       <span className="text-base">{p.avatarEmoji}</span>
-                      <span>Player {pid === "p1" ? "1" : "2"}</span>
+                      <span>
+                        {t("Player", "Jugador")} {pid === "p1" ? "1" : "2"}
+                      </span>
                     </div>
                     <input
                       type="text"
@@ -81,7 +95,7 @@ export function SettingsDrawer() {
                       onChange={(e) =>
                         updatePlayerProfile(pid, { name: e.target.value })
                       }
-                      aria-label={`Player ${pid === "p1" ? "1" : "2"} name`}
+                      aria-label={`${t("Player", "Jugador")} ${pid === "p1" ? "1" : "2"}`}
                       className="mt-2 w-full rounded-xl border border-[#E5DAC9] bg-[#FAF6F0] px-2.5 py-1.5 text-sm font-medium text-[#1C1917] focus:border-[#0F5C6E] focus:outline-none"
                     />
                   </div>
@@ -90,25 +104,25 @@ export function SettingsDrawer() {
             </div>
           </section>
 
-          {/* Coaching Cue Language */}
+          {/* Language & Cues */}
           <section>
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#78716C]">
               <Globe className="h-3.5 w-3.5" />
-              <span>Coaching Cue Language</span>
+              <span>{t("Interface & Coaching Language", "Idioma de interfaz y guías")}</span>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: "both", label: "EN + ES", sub: "Bilingual" },
-                  { id: "en", label: "English", sub: "Cues in EN" },
-                  { id: "es", label: "Español", sub: "Guías en ES" },
+                  { id: "es", label: "Español", sub: "Interfaz y guías" },
+                  { id: "both", label: "EN + ES", sub: "Bilingüe" },
+                  { id: "en", label: "English", sub: "UI & cues in EN" },
                 ] as Array<{ id: CueLanguage; label: string; sub: string }>
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setCueLanguage(opt.id)}
-                  className={`rounded-2xl border p-2.5 text-left transition-all ${
+                  className={`cursor-pointer rounded-2xl border p-2.5 text-left transition-all ${
                     state.cueLanguage === opt.id
                       ? "border-[#0F5C6E] bg-[#E6F2F4] text-[#0F5C6E]"
                       : "border-[#E5DAC9] bg-[#FFFDF9] text-[#1C1917]"
@@ -121,6 +135,34 @@ export function SettingsDrawer() {
             </div>
           </section>
 
+          {/* Quick Audio Test */}
+          <section className="surface-card flex items-center justify-between gap-3 rounded-2xl p-3.5">
+            <div>
+              <div className="text-sm font-semibold text-[#1C1917]">
+                {t("Audio Output Check", "Prueba de sonido")}
+              </div>
+              <p className="text-xs text-[#57534E]">
+                {t(
+                  "Play a chime & English sample to confirm sound works.",
+                  "Reproduce un tono y ejemplo en inglés para verificar audio."
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playFeedbackTone("correct");
+                window.setTimeout(() => {
+                  speakAmericanEnglish("Ship, sheep!", { fallbackVowelId: "iy" });
+                }, 260);
+              }}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#0F5C6E] px-3 py-2 text-xs font-semibold text-white active:scale-95"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              {t("Test", "Probar")}
+            </button>
+          </section>
+
           {/* Spicy Bonus Pack Toggle */}
           <section className="surface-card rounded-2xl p-3.5">
             <div className="flex items-center justify-between gap-3">
@@ -130,10 +172,16 @@ export function SettingsDrawer() {
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-[#1C1917]">
-                    Spicy Pack: &ldquo;Don&apos;t Say This at Work&rdquo;
+                    {t(
+                      'Spicy Pack: "Don\'t Say This at Work"',
+                      'Pack Picante: "¡No digas esto en la oficina!"'
+                    )}
                   </div>
                   <p className="mt-0.5 text-xs text-[#57534E]">
-                    Opt-in chapter covering high-stakes vowel traps (beach, sheet, focus, peace, fork).
+                    {t(
+                      "Opt-in chapter covering high-stakes vowel traps (beach, sheet, focus, peace, fork).",
+                      "Capítulo opcional para rescatar palabras críticas (beach, sheet, focus, peace, fork)."
+                    )}
                   </p>
                 </div>
               </div>
@@ -142,7 +190,7 @@ export function SettingsDrawer() {
                 role="switch"
                 aria-checked={state.spicyPackEnabled}
                 onClick={toggleSpicyPack}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
                   state.spicyPackEnabled ? "bg-[#D95D39]" : "bg-[#D4C4AE]"
                 }`}
               >
@@ -159,59 +207,68 @@ export function SettingsDrawer() {
           <section className="surface-card rounded-2xl p-3.5">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#78716C]">
               <Cpu className="h-3.5 w-3.5" />
-              <span>Pluggable AI Backend</span>
+              <span>{t("Pluggable AI Backend", "Motor IA Intercambiable")}</span>
             </div>
 
             <div className="mt-2.5 space-y-2 text-xs">
               <div className="flex items-center justify-between rounded-xl bg-[#F5EFE6] px-3 py-2">
                 <div>
-                  <div className="font-semibold text-[#1C1917]">Pronunciation Scoring</div>
+                  <div className="font-semibold text-[#1C1917]">
+                    {t("Pronunciation Scoring", "Evaluación fonética")}
+                  </div>
                   <div className="text-[#57534E]">
                     {providers?.azureConfigured
                       ? "Azure Speech Pronunciation Assessment"
-                      : "Local Acoustic Engine (zero-key fallback)"}
+                      : t(
+                          "Local Acoustic Engine (zero-key fallback)",
+                          "Motor Acústico Local (sin llaves API)"
+                        )}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F4EE] px-2 py-0.5 font-semibold text-[#2E7D5B]">
-                  <CheckCircle2 className="h-3 w-3" /> Active
+                  <CheckCircle2 className="h-3 w-3" /> {t("Active", "Activo")}
                 </span>
               </div>
 
               <div className="flex items-center justify-between rounded-xl bg-[#F5EFE6] px-3 py-2">
                 <div>
-                  <div className="font-semibold text-[#1C1917]">Bilingual Coach</div>
+                  <div className="font-semibold text-[#1C1917]">
+                    {t("Bilingual Coach", "Coach Bilingüe")}
+                  </div>
                   <div className="text-[#57534E]">
                     {providers?.geminiConfigured
                       ? `Gemini Flash (${providers.geminiModel})`
-                      : "Local Bilingual Phonetics Coach"}
+                      : t("Local Bilingual Phonetics Coach", "Coach Fonético Bilingüe Local")}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F4EE] px-2 py-0.5 font-semibold text-[#2E7D5B]">
-                  <CheckCircle2 className="h-3 w-3" /> Active
+                  <CheckCircle2 className="h-3 w-3" /> {t("Active", "Activo")}
                 </span>
               </div>
             </div>
 
             <p className="mt-2.5 text-[11px] leading-relaxed text-[#78716C]">
-              Add <code className="font-ipa text-[#1C1917]">AZURE_SPEECH_KEY</code> or{" "}
-              <code className="font-ipa text-[#1C1917]">GEMINI_API_KEY</code> in{" "}
-              <code className="font-ipa text-[#1C1917]">.env.local</code> anytime to upgrade seamlessly.
+              {t(
+                "Add AZURE_SPEECH_KEY or GEMINI_API_KEY in .env.local anytime to upgrade seamlessly.",
+                "Agrega AZURE_SPEECH_KEY o GEMINI_API_KEY en .env.local cuando quieras conectar IA en la nube."
+              )}
             </p>
           </section>
 
           {/* Reset progress */}
           <section className="flex items-center justify-between pt-1">
             <div className="text-xs text-[#78716C]">
-              Active profile: <strong className="text-[#1C1917]">{activePlayer.name}</strong>
+              {t("Active profile:", "Perfil activo:")}{" "}
+              <strong className="text-[#1C1917]">{activePlayer.name}</strong>
             </div>
             {!confirmReset ? (
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#B64424] hover:underline"
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#B64424] hover:underline"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset progress
+                {t("Reset progress", "Reiniciar progreso")}
               </button>
             ) : (
               <div className="flex items-center gap-2">
@@ -221,16 +278,16 @@ export function SettingsDrawer() {
                     resetActivePlayerProgress();
                     setConfirmReset(false);
                   }}
-                  className="rounded-lg bg-[#D95D39] px-2.5 py-1 text-xs font-semibold text-white"
+                  className="cursor-pointer rounded-lg bg-[#D95D39] px-2.5 py-1 text-xs font-semibold text-white"
                 >
-                  Confirm reset
+                  {t("Confirm reset", "Confirmar")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="text-xs text-[#57534E]"
+                  className="cursor-pointer text-xs text-[#57534E]"
                 >
-                  Cancel
+                  {t("Cancel", "Cancelar")}
                 </button>
               </div>
             )}

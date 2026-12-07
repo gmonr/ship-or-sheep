@@ -15,6 +15,7 @@ import {
   getStandardChapters,
 } from "@/data/curriculum";
 import { useApp } from "@/context/AppContext";
+import { pickText } from "@/lib/i18n";
 import { DualMasteryRing } from "@/components/DualMasteryRing";
 
 export default function HomePage() {
@@ -24,6 +25,9 @@ export default function HomePage() {
     getChapterMastery,
     toggleSpicyPack,
   } = useApp();
+
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
 
   const standardChapters = getStandardChapters();
   const spicyChapter = getSpicyChapter();
@@ -46,14 +50,16 @@ export default function HomePage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="font-display text-[26px] font-semibold leading-tight text-[#1C1917]">
-              {state.cueLanguage === "es"
-                ? "Afina tu oído, domina tus vocales."
-                : "Train your ear, tune your vowels."}
+              {t(
+                "Train your ear, tune your vowels.",
+                "Afina tu oído, domina tus vocales."
+              )}
             </h1>
             <p className="mt-1.5 text-[13px] leading-relaxed text-[#57534E]">
-              {state.cueLanguage === "es"
-                ? "Inglés estadounidense claro para hispanohablantes — de 5 a 14 vocales y los 4 contrastes clave."
-                : "General American English for Spanish speakers — master the 5→14 vowel splits & key consonant pairs."}
+              {t(
+                "General American English for Spanish speakers — master the 5→14 vowel splits & key consonant pairs.",
+                "Inglés estadounidense claro para hispanohablantes — domina el salto de 5 a 14 vocales y 4 consonantes clave."
+              )}
             </p>
           </div>
           <DualMasteryRing
@@ -72,11 +78,13 @@ export default function HomePage() {
         <div className="mt-3.5 flex items-center gap-4 text-[11px] font-medium text-[#57534E]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#0F5C6E]" />
-            Ear Rings: <strong className="text-[#1C1917]">{earUnlockedCount}/8</strong>
+            {t("Ear Rings:", "Anillos Oído:")}{" "}
+            <strong className="text-[#1C1917]">{earUnlockedCount}/8</strong>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#D95D39]" />
-            Voice Rings: <strong className="text-[#1C1917]">{voiceUnlockedCount}/8</strong>
+            {t("Voice Rings:", "Anillos Voz:")}{" "}
+            <strong className="text-[#1C1917]">{voiceUnlockedCount}/8</strong>
           </span>
         </div>
 
@@ -87,7 +95,7 @@ export default function HomePage() {
         >
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
-              Continue · Ch. {continueChapter.number}
+              {t("Continue", "Continuar")} · {t("Ch.", "Cap.")} {continueChapter.number}
             </div>
             <div className="font-display text-lg font-semibold leading-snug">
               {continueChapter.title}{" "}
@@ -111,10 +119,13 @@ export default function HomePage() {
           </div>
           <div className="mt-3">
             <div className="text-sm font-semibold text-[#1C1917]">
-              Live Vowel Tuner
+              {t("Live Vowel Tuner", "Afinador de Vocales")}
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-[#57534E]">
-              F1/F2 biofeedback &amp; Spanish i/a/u calibration
+              {t(
+                "F1/F2 biofeedback & Spanish i/a/u calibration",
+                "Biofeedback F1/F2 y calibración i/a/u"
+              )}
             </p>
           </div>
         </Link>
@@ -128,10 +139,13 @@ export default function HomePage() {
           </div>
           <div className="mt-3">
             <div className="text-sm font-semibold text-[#1C1917]">
-              Can They Tell?
+              {t("Can They Tell?", "¿Se Entiende?")}
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-[#57534E]">
-              Play pass-the-phone minimal pairs with a partner
+              {t(
+                "Play pass-the-phone minimal pairs with a partner",
+                "Juega pares mínimos pasando el teléfono"
+              )}
             </p>
           </div>
         </Link>
@@ -141,10 +155,10 @@ export default function HomePage() {
       <section>
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="font-display text-lg font-semibold text-[#1C1917]">
-            Core Curriculum
+            {t("Core Curriculum", "Plan de 8 Capítulos")}
           </h2>
           <span className="text-xs font-medium text-[#78716C]">
-            {activePlayer.name}&apos;s progress
+            {t(`${activePlayer.name}'s progress`, `Progreso de ${activePlayer.name}`)}
           </span>
         </div>
 
@@ -180,8 +194,10 @@ export default function HomePage() {
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-[#57534E]">
                     <span>{chapter.subtitleEs}</span>
                     <span>·</span>
-                    <span className="capitalize text-[#78716C]">
-                      {chapter.category === "vowel" ? "Vowel split" : "Consonant"}
+                    <span className="text-[#78716C]">
+                      {chapter.category === "vowel"
+                        ? t("Vowel split", "Vocales")
+                        : t("Consonant", "Consonantes")}
                     </span>
                   </div>
                 </div>
@@ -203,16 +219,17 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-1.5">
                 <h2 className="font-display text-base font-semibold text-[#1C1917]">
-                  Spicy Bonus Pack
+                  {t("Spicy Bonus Pack", "Pack Picante Extra")}
                 </h2>
                 <span className="rounded-full bg-[#FCF1DF] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#B77014]">
-                  Opt-in
+                  {t("Opt-in", "Opcional")}
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-[#57534E]">
-                &ldquo;Don&apos;t Say This at Work&rdquo; — rescue{" "}
-                <em>beach</em>, <em>sheet</em>, <em>focus</em>, <em>peace</em> &amp;{" "}
-                <em>fork</em> before your next meeting.
+                {t(
+                  '"Don\'t Say This at Work" — rescue beach, sheet, focus, peace & fork before your next meeting.',
+                  '"¡No digas esto en la oficina!" — domina beach, sheet, focus, peace y fork antes de tu próxima junta.'
+                )}
               </p>
             </div>
           </div>
@@ -221,9 +238,12 @@ export default function HomePage() {
             type="button"
             role="switch"
             aria-checked={state.spicyPackEnabled}
-            aria-label="Toggle Spicy Don't Say This at Work Pack"
+            aria-label={t(
+              "Toggle Spicy Don't Say This at Work Pack",
+              "Activar Pack Picante"
+            )}
             onClick={toggleSpicyPack}
-            className={`relative mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+            className={`relative mt-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
               state.spicyPackEnabled ? "bg-[#D95D39]" : "bg-[#D4C4AE]"
             }`}
           >
@@ -257,7 +277,7 @@ export default function HomePage() {
               </div>
             </div>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B77014]">
-              Practice <ChevronRight className="h-4 w-4" />
+              {t("Practice", "Practicar")} <ChevronRight className="h-4 w-4" />
             </span>
           </Link>
         )}
@@ -273,10 +293,16 @@ export default function HomePage() {
             <Sparkles className="h-5 w-5 shrink-0 text-[#0F5C6E]" />
             <div>
               <div className="text-sm font-semibold text-[#1C1917]">
-                Record your Day-1 Audio Time Capsule
+                {t(
+                  "Record your Day-1 Audio Time Capsule",
+                  "Graba tu Cápsula de Voz del Día 1"
+                )}
               </div>
               <div className="text-xs text-[#57534E]">
-                Capture your baseline today so you can hear your progress later.
+                {t(
+                  "Capture your baseline today so you can hear your progress later.",
+                  "Guarda tu punto de partida hoy para escuchar tu avance después."
+                )}
               </div>
             </div>
           </div>
@@ -290,7 +316,10 @@ export default function HomePage() {
           <div className="flex items-center gap-2.5 text-xs font-semibold text-[#226246]">
             <Check className="h-4 w-4 shrink-0" />
             <span>
-              Day-1 Time Capsule saved ({activePlayer.timeCapsule.day1.closenessScore}%) — compare vs. Today in Map
+              {t(
+                `Day-1 Time Capsule saved (${activePlayer.timeCapsule.day1.closenessScore}%) — compare vs. Today in Map`,
+                `Cápsula Día 1 guardada (${activePlayer.timeCapsule.day1.closenessScore}%) — compara con Hoy en Mapa`
+              )}
             </span>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-[#226246]" />

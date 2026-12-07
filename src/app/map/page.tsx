@@ -20,6 +20,7 @@ import {
   getStandardChapters,
 } from "@/data/curriculum";
 import { useApp } from "@/context/AppContext";
+import { pickText } from "@/lib/i18n";
 import { DualMasteryRing } from "@/components/DualMasteryRing";
 import {
   VoiceRecorder,
@@ -37,6 +38,9 @@ export default function SoundMapPage() {
     getChapterMastery,
     saveTimeCapsuleEntry,
   } = useApp();
+
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
 
   const standardChapters = getStandardChapters();
   const chapters = state.spicyPackEnabled
@@ -102,7 +106,12 @@ export default function SoundMapPage() {
         audioKey,
       });
     } catch {
-      setMicError("Could not save Time Capsule recording.");
+      setMicError(
+        t(
+          "Could not save Time Capsule recording.",
+          "No se pudo guardar la grabación de la Cápsula."
+        )
+      );
     } finally {
       setSavingSlot(null);
     }
@@ -125,7 +134,10 @@ export default function SoundMapPage() {
       setRecordingSlot(slot);
     } catch {
       setMicError(
-        "Microphone unavailable — use Demo Capture to preview Day-1 vs. Today playback."
+        t(
+          "Live microphone is blocked inside embedded previews (requires HTTPS or running directly in your browser). Use Demo Capture below to preview Day-1 vs. Today!",
+          "El micrófono está bloqueado en vistas previas embebidas (requiere HTTPS o abrir en tu navegador). ¡Usa Captura Demo abajo para probar Día 1 vs. Hoy!"
+        )
       );
     }
   };
@@ -169,10 +181,13 @@ export default function SoundMapPage() {
       {/* Header */}
       <div>
         <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
-          Sound Map &amp; Time Capsule
+          {t("Sound Map & Time Capsule", "Mapa Sonoro y Cápsula")}
         </h1>
         <p className="text-xs text-[#57534E]">
-          Dual Ear + Voice rings per phoneme &amp; Day-1 vs. Today benchmark
+          {t(
+            "Dual Ear + Voice rings per phoneme & Day-1 vs. Today benchmark",
+            "Anillos de Oído y Voz por fonema + comparativa Día 1 vs. Hoy"
+          )}
         </p>
       </div>
 
@@ -193,7 +208,7 @@ export default function SoundMapPage() {
               key={pid}
               type="button"
               onClick={() => setActivePlayer(pid)}
-              className={`rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98] ${
+              className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98] ${
                 isActive
                   ? "border-[#0F5C6E] bg-[#FFFDF9] shadow-sm ring-2 ring-[#0F5C6E]/15"
                   : "border-[#E5DAC9] bg-[#FAF6F0]/80 opacity-80 hover:opacity-100"
@@ -203,7 +218,7 @@ export default function SoundMapPage() {
                 <span className="text-xl">{player.avatarEmoji}</span>
                 {isActive && (
                   <span className="rounded-full bg-[#E6F2F4] px-2 py-0.5 text-[10px] font-bold uppercase text-[#0F5C6E]">
-                    Active
+                    {t("Active", "Activo")}
                   </span>
                 )}
               </div>
@@ -211,13 +226,17 @@ export default function SoundMapPage() {
                 {player.name}
               </div>
               <div className="mt-1 flex items-center gap-2.5 text-[11px] text-[#57534E]">
-                <span>Ear {unlockedEar}/8</span>
+                <span>
+                  {t("Ear", "Oído")} {unlockedEar}/8
+                </span>
                 <span>·</span>
-                <span>Voice {unlockedVoice}/8</span>
+                <span>
+                  {t("Voice", "Voz")} {unlockedVoice}/8
+                </span>
               </div>
               {player.duoPlayed > 0 && (
                 <div className="mt-0.5 text-[10px] font-medium text-[#78716C]">
-                  Duo clarity: {player.duoWins}/{player.duoPlayed}
+                  {t("Duo clarity:", "Claridad Pareja:")} {player.duoWins}/{player.duoPlayed}
                 </div>
               )}
             </button>
@@ -229,14 +248,14 @@ export default function SoundMapPage() {
       <section>
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold text-[#1C1917]">
-            {activePlayer.name}&apos;s Phoneme Sound Map
+            {t(`${activePlayer.name}'s Phoneme Sound Map`, `Mapa de Fonemas de ${activePlayer.name}`)}
           </h2>
           <div className="flex items-center gap-3 text-[11px] font-medium text-[#57534E]">
             <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-[#0F5C6E]" /> Ear
+              <span className="h-2 w-2 rounded-full bg-[#0F5C6E]" /> {t("Ear", "Oído")}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-[#D95D39]" /> Voice
+              <span className="h-2 w-2 rounded-full bg-[#D95D39]" /> {t("Voice", "Voz")}
             </span>
           </div>
         </div>
@@ -269,10 +288,12 @@ export default function SoundMapPage() {
                   {chapter.title}
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[#78716C]">
-                  <span className="text-[#0F5C6E] font-medium">Ear {m.earScore}%</span>
+                  <span className="font-medium text-[#0F5C6E]">
+                    {t("Ear", "Oído")} {m.earScore}%
+                  </span>
                   <span>·</span>
-                  <span className="text-[#B64424] font-medium">
-                    Voice {m.voiceScore}%
+                  <span className="font-medium text-[#B64424]">
+                    {t("Voice", "Voz")} {m.voiceScore}%
                   </span>
                 </div>
               </Link>
@@ -287,10 +308,10 @@ export default function SoundMapPage() {
           <div>
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F5C6E]">
               <Clock className="h-3.5 w-3.5" />
-              <span>Audio Time Capsule</span>
+              <span>{t("Audio Time Capsule", "Cápsula de Voz")}</span>
             </div>
             <h2 className="font-display mt-0.5 text-xl font-semibold text-[#1C1917]">
-              Day 1 vs. Today
+              {t("Day 1 vs. Today", "Día 1 vs. Hoy")}
             </h2>
           </div>
 
@@ -311,14 +332,14 @@ export default function SoundMapPage() {
         {/* Benchmark Sentence Box */}
         <div className="mt-3 rounded-2xl bg-[#F5EFE6] p-3.5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-[#78716C]">
-            <span>Diagnostic Benchmark Sentence</span>
+            <span>{t("Diagnostic Benchmark Sentence", "Frase de Diagnóstico")}</span>
             <button
               type="button"
               onClick={() => speakAmericanEnglish(DIAGNOSTIC_BENCHMARK_TEXT)}
-              className="inline-flex items-center gap-1 text-[#0F5C6E] hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1 text-[#0F5C6E] hover:underline"
             >
               <Volume2 className="h-3.5 w-3.5" />
-              Hear Model
+              {t("Hear Model", "Oír Modelo")}
             </button>
           </div>
           <p className="font-display mt-1.5 text-[15px] font-semibold leading-snug text-[#1C1917]">
@@ -335,18 +356,20 @@ export default function SoundMapPage() {
             [
               {
                 slot: "day1" as const,
-                title: "Day-1 Baseline",
+                title: t("Day-1 Baseline", "Base Día 1"),
+                shortBtn: t("Day-1", "Día 1"),
                 entry: day1,
                 accent: "#0F5C6E",
               },
               {
                 slot: "today" as const,
-                title: "Today Check-in",
+                title: t("Today Check-in", "Control Hoy"),
+                shortBtn: t("Today", "Hoy"),
                 entry: today,
                 accent: "#D95D39",
               },
             ]
-          ).map(({ slot, title, entry, accent }) => {
+          ).map(({ slot, title, shortBtn, entry, accent }) => {
             const isRec = recordingSlot === slot;
             const isSaving = savingSlot === slot;
             const isPlaying = playingSlot === slot;
@@ -357,9 +380,7 @@ export default function SoundMapPage() {
                 className="rounded-2xl border border-[#E5DAC9] bg-[#FAF6F0] p-3.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#1C1917]">
-                    {title}
-                  </span>
+                  <span className="text-xs font-bold text-[#1C1917]">{title}</span>
                   {entry && (
                     <span
                       className="font-ipa text-xs font-bold"
@@ -400,18 +421,18 @@ export default function SoundMapPage() {
                       <button
                         type="button"
                         onClick={() => handlePlaySlot(slot)}
-                        className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#FFFDF9] border border-[#E5DAC9] py-2 text-xs font-semibold text-[#1C1917] active:scale-95"
+                        className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl border border-[#E5DAC9] bg-[#FFFDF9] py-2 text-xs font-semibold text-[#1C1917] active:scale-95"
                       >
                         <Play className="h-3.5 w-3.5 fill-current" />
-                        {isPlaying ? "Playing…" : "Play"}
+                        {isPlaying ? t("Playing…", "Sonando…") : t("Play", "Oír")}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleToggleRecord(slot)}
                         disabled={isSaving}
-                        className="rounded-xl bg-[#F2EADF] px-2.5 py-2 text-[11px] font-semibold text-[#57534E]"
+                        className="cursor-pointer rounded-xl bg-[#F2EADF] px-2.5 py-2 text-[11px] font-semibold text-[#57534E]"
                       >
-                        {isRec ? "Stop" : "Redo"}
+                        {isRec ? t("Stop", "Parar") : t("Redo", "Rehacer")}
                       </button>
                     </div>
                   </>
@@ -421,19 +442,21 @@ export default function SoundMapPage() {
                       type="button"
                       onClick={() => handleToggleRecord(slot)}
                       disabled={isSaving}
-                      className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-white transition active:scale-95 ${
+                      className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-white transition active:scale-95 ${
                         isRec ? "bg-[#D95D39]" : "bg-[#1C1917]"
                       }`}
                     >
                       {isRec ? (
                         <>
                           <Square className="h-3.5 w-3.5 fill-current" />
-                          Stop &amp; Save
+                          {t("Stop & Save", "Parar y Guardar")}
                         </>
                       ) : (
                         <>
                           <Mic className="h-3.5 w-3.5" />
-                          {isSaving ? "Saving…" : `Record ${title.split(" ")[0]}`}
+                          {isSaving
+                            ? t("Saving…", "Guardando…")
+                            : `${t("Record", "Grabar")} ${shortBtn}`}
                         </>
                       )}
                     </button>
@@ -441,10 +464,10 @@ export default function SoundMapPage() {
                       type="button"
                       onClick={() => handleDemoCapture(slot)}
                       disabled={isSaving}
-                      className="flex w-full items-center justify-center gap-1 text-[11px] font-semibold text-[#78716C] hover:text-[#0F5C6E]"
+                      className="flex w-full cursor-pointer items-center justify-center gap-1 text-[11px] font-semibold text-[#78716C] hover:text-[#0F5C6E]"
                     >
                       <Wand2 className="h-3 w-3" />
-                      Demo Capture
+                      {t("Demo Capture", "Captura Demo")}
                     </button>
                   </div>
                 )}
@@ -460,12 +483,17 @@ export default function SoundMapPage() {
         )}
 
         <div className="mt-4 flex items-center justify-between border-t border-[#E5DAC9] pt-3 text-xs text-[#57534E]">
-          <span>Clips are stored privately on your device (IndexedDB).</span>
+          <span>
+            {t(
+              "Clips are stored privately on your device (IndexedDB).",
+              "Tus audios se guardan en privado en tu dispositivo (IndexedDB)."
+            )}
+          </span>
           <Link
             href="/tuner"
             className="inline-flex items-center font-semibold text-[#0F5C6E]"
           >
-            Tuner <ChevronRight className="h-3.5 w-3.5" />
+            {t("Tuner", "Vocales")} <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </section>

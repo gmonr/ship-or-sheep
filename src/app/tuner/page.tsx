@@ -20,6 +20,7 @@ import {
   getVowelTarget,
 } from "@/data/vowels";
 import { useApp } from "@/context/AppContext";
+import { pickText } from "@/lib/i18n";
 import {
   FormantFrame,
   LiveFormantTracker,
@@ -29,17 +30,19 @@ import { speakAmericanEnglish } from "@/lib/audio/speech-engine";
 import { VowelSpaceChart } from "@/components/VowelSpaceChart";
 
 const SPLIT_PRESETS = [
-  { id: "all", label: "All 14", focus: "ih", compare: "iy", showAll: true },
-  { id: "ch1", label: "/ɪ/ · /iː/", focus: "ih", compare: "iy", showAll: false },
-  { id: "ch2", label: "/ʊ/ · /uː/", focus: "uh", compare: "uw", showAll: false },
-  { id: "ch3", label: "/æ/ · /ɛ/", focus: "ae", compare: "eh", showAll: false },
-  { id: "ch4", label: "/ʌ/ · /ɑː/", focus: "ah", compare: "aa", showAll: false },
+  { id: "all", label: "All 14", labelEs: "Las 14", focus: "ih", compare: "iy", showAll: true },
+  { id: "ch1", label: "/ɪ/ · /iː/", labelEs: "/ɪ/ · /iː/", focus: "ih", compare: "iy", showAll: false },
+  { id: "ch2", label: "/ʊ/ · /uː/", labelEs: "/ʊ/ · /uː/", focus: "uh", compare: "uw", showAll: false },
+  { id: "ch3", label: "/æ/ · /ɛ/", labelEs: "/æ/ · /ɛ/", focus: "ae", compare: "eh", showAll: false },
+  { id: "ch4", label: "/ʌ/ · /ɑː/", labelEs: "/ʌ/ · /ɑː/", focus: "ah", compare: "aa", showAll: false },
 ];
 
 type CalStep = "idle" | "i" | "a" | "u" | "done";
 
 export default function TunerPage() {
   const { state, activePlayer, setPlayerCalibration } = useApp();
+  const lang = state.cueLanguage;
+  const t = (en: string, es: string) => pickText(lang, en, es);
 
   const [selectedId, setSelectedId] = useState("ih");
   const [compareId, setCompareId] = useState<string | undefined>("iy");
@@ -162,7 +165,6 @@ export default function TunerPage() {
     [selectedId, calStep, setPlayerCalibration]
   );
 
-  // Keep latest frame handler ref so LiveFormantTracker callback stays fresh
   const frameHandlerRef = useRef(handleIncomingFrame);
   useEffect(() => {
     frameHandlerRef.current = handleIncomingFrame;
@@ -181,7 +183,10 @@ export default function TunerPage() {
       setTracking(true);
     } catch {
       setMicError(
-        "Microphone access unavailable — try the Live Demo Sweep button to preview F1/F2 biofeedback."
+        t(
+          "Live microphone is blocked inside embedded previews (requires HTTPS or running directly in your own browser). Tap Demo to preview live F1/F2 vowel tracking!",
+          "El micrófono está bloqueado en vistas previas embebidas (requiere HTTPS o abrir la app en tu navegador). ¡Toca Demo para ver el rastreo F1/F2 en vivo!"
+        )
       );
     }
   };
@@ -201,11 +206,14 @@ export default function TunerPage() {
             ? { nx: 0.82, ny: 0.36 }
             : { nx: 0.36, ny: 1.0 };
 
+    // Also play the target vowel tone so the user hears the destination
+    const targetDestHz = denormalizeFormants(target.nx, target.ny, calRef.current);
+    playSynthesizedVowel(targetDestHz.f1, targetDestHz.f2, target.defaultF3, 520);
+
     const loop = () => {
       const elapsed = (performance.now() - startTime) / 1000;
-      // Smoothly glide from the Spanish anchor into the English target zone and hover
-      const t = Math.min(1, elapsed / 2.2);
-      const ease = 1 - Math.pow(1 - t, 3);
+      const prog = Math.min(1, elapsed / 2.2);
+      const ease = 1 - Math.pow(1 - prog, 3);
       const wobbleX = Math.sin(elapsed * 5.1) * 0.035;
       const wobbleY = Math.cos(elapsed * 4.3) * 0.035;
       const nx = spanishStart.nx + (target.nx - spanishStart.nx) * ease + wobbleX;
@@ -247,7 +255,7 @@ export default function TunerPage() {
     setSelectedId(v.id);
     setHoldMs(0);
     const hz = denormalizeFormants(v.nx, v.ny, activePlayer.calibration);
-    playSynthesizedVowel(hz.f1, hz.f2, v.defaultF3, 460);
+    playSynthesizedVowel(hz.f1, hz.f2, v.defaultF3, 520);
   };
 
   const hitEval =
@@ -267,17 +275,20 @@ export default function TunerPage() {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
-            Live Vowel Tuner
+            {t("Live Vowel Tuner", "Afinador de Vocales")}
           </h1>
           <p className="text-xs text-[#57534E]">
-            5 Spanish vowels → 14 General American F1/F2 target zones
+            {t(
+              "5 Spanish vowels → 14 General American F1/F2 target zones",
+              "5 vocales del español → 14 zonas F1/F2 del inglés estadounidense"
+            )}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setCalOpen((o) => !o)}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
             activePlayer.calibration.mode === "calibrated"
               ? "border-[#2E7D5B]/40 bg-[#E7F4EE] text-[#226246]"
               : "border-[#E5DAC9] bg-[#FFFDF9] text-[#1C1917]"
@@ -285,8 +296,8 @@ export default function TunerPage() {
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {activePlayer.calibration.mode === "calibrated"
-            ? "Calibrated"
-            : "Calibrate i/a/u"}
+            ? t("Calibrated", "Calibrado")
+            : t("Calibrate i/a/u", "Calibrar i/a/u")}
         </button>
       </div>
 
@@ -296,10 +307,16 @@ export default function TunerPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-base font-semibold text-[#1C1917]">
-                Spanish i · a · u Voice Calibration
+                {t(
+                  "Spanish i · a · u Voice Calibration",
+                  "Calibración de voz con i · a · u"
+                )}
               </h2>
               <p className="text-xs text-[#57534E]">
-                Maps all 14 English target ellipses to {activePlayer.name}&apos;s vocal tract.
+                {t(
+                  `Maps all 14 English target ellipses to ${activePlayer.name}'s vocal tract.`,
+                  `Adapta las 14 zonas vocálicas del inglés al rango de voz de ${activePlayer.name}.`
+                )}
               </p>
             </div>
           </div>
@@ -309,25 +326,31 @@ export default function TunerPage() {
               {calStep === "done" && (
                 <div className="flex items-center gap-2 rounded-2xl bg-[#E7F4EE] px-3 py-2 text-xs font-semibold text-[#226246]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  Personal triangle calibrated! (i: {activePlayer.calibration.i.f1}/
-                  {activePlayer.calibration.i.f2} Hz · a: {activePlayer.calibration.a.f1}/
-                  {activePlayer.calibration.a.f2} Hz · u: {activePlayer.calibration.u.f1}/
-                  {activePlayer.calibration.u.f2} Hz)
+                  {t("Personal triangle calibrated!", "¡Triángulo vocal calibrado!")} (i:{" "}
+                  {activePlayer.calibration.i.f1}/{activePlayer.calibration.i.f2} Hz · a:{" "}
+                  {activePlayer.calibration.a.f1}/{activePlayer.calibration.a.f2} Hz · u:{" "}
+                  {activePlayer.calibration.u.f1}/{activePlayer.calibration.u.f2} Hz)
                 </div>
               )}
 
               <button
                 type="button"
                 onClick={beginCalibration}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F5C6E] px-4 py-2.5 text-xs font-semibold text-white transition active:scale-[0.98]"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0F5C6E] px-4 py-2.5 text-xs font-semibold text-white transition active:scale-[0.98]"
               >
                 <Mic className="h-4 w-4" />
-                Start 3-Step Spanish i / a / u Mic Calibration
+                {t(
+                  "Start 3-Step Spanish i / a / u Mic Calibration",
+                  "Iniciar calibración de 3 pasos (i / a / u)"
+                )}
               </button>
 
               <div>
                 <div className="text-[11px] font-semibold text-[#78716C]">
-                  Or pick a quick voice range preset:
+                  {t(
+                    "Or pick a quick voice range preset:",
+                    "O elige un perfil rápido de voz:"
+                  )}
                 </div>
                 <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                   {(["low", "mid", "high"] as const).map((k) => {
@@ -342,13 +365,13 @@ export default function TunerPage() {
                           setPlayerCalibration({ ...preset.calibration });
                           playFeedbackTone("tick");
                         }}
-                        className={`rounded-xl border px-2 py-2 text-center text-[11px] font-semibold transition ${
+                        className={`cursor-pointer rounded-xl border px-2 py-2 text-center text-[11px] font-semibold transition ${
                           active
                             ? "border-[#0F5C6E] bg-[#E6F2F4] text-[#0F5C6E]"
                             : "border-[#E5DAC9] bg-[#FAF6F0] text-[#57534E]"
                         }`}
                       >
-                        {state.cueLanguage === "es"
+                        {lang === "es"
                           ? preset.labelEs
                           : preset.labelEn.split(" (")[0]}
                       </button>
@@ -360,15 +383,24 @@ export default function TunerPage() {
           ) : (
             <div className="mt-3 rounded-2xl bg-[#FAF6F0] p-4 text-center">
               <div className="text-xs font-semibold uppercase tracking-wider text-[#0F5C6E]">
-                Step {calStep === "i" ? "1/3" : calStep === "a" ? "2/3" : "3/3"}
+                {t("Step", "Paso")}{" "}
+                {calStep === "i" ? "1/3" : calStep === "a" ? "2/3" : "3/3"}
               </div>
               <div className="font-display mt-1 text-3xl font-semibold text-[#1C1917]">
-                Hold Spanish &ldquo;
-                {calStep === "i" ? "iiii (sí)" : calStep === "a" ? "aaaa (casa)" : "uuuu (luz)"}
+                {t("Hold Spanish", "Mantén")}{" "}
+                &ldquo;
+                {calStep === "i"
+                  ? "iiii (sí)"
+                  : calStep === "a"
+                    ? "aaaa (casa)"
+                    : "uuuu (luz)"}
                 &rdquo;
               </div>
               <p className="mt-1 text-xs text-[#57534E]">
-                Sustain a clear, steady vowel for ~1.5 seconds…
+                {t(
+                  "Sustain a clear, steady vowel for ~1.5 seconds…",
+                  "Sostén una vocal clara y estable por ~1.5 segundos…"
+                )}
               </p>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E5DAC9]">
                 <div
@@ -399,13 +431,13 @@ export default function TunerPage() {
                 setCompareId(preset.compare);
                 setHoldMs(0);
               }}
-              className={`font-ipa shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`font-ipa shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 isCurrent
                   ? "border-[#0F5C6E] bg-[#0F5C6E] text-white"
                   : "border-[#E5DAC9] bg-[#FFFDF9] text-[#57534E]"
               }`}
             >
-              {preset.label}
+              {lang === "es" ? preset.labelEs : preset.label}
             </button>
           );
         })}
@@ -431,7 +463,7 @@ export default function TunerPage() {
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-[#F5EFE6] px-2 py-2">
             <div className="text-[10px] font-semibold uppercase text-[#78716C]">
-              Live F1 (Jaw)
+              {t("Live F1 (Jaw)", "F1 (Mandíbula)")}
             </div>
             <div className="font-ipa text-sm font-bold text-[#1C1917]">
               {liveFrame?.voiced ? `${liveFrame.f1} Hz` : "—"}
@@ -439,7 +471,7 @@ export default function TunerPage() {
           </div>
           <div className="rounded-xl bg-[#F5EFE6] px-2 py-2">
             <div className="text-[10px] font-semibold uppercase text-[#78716C]">
-              Live F2 (Tongue)
+              {t("Live F2 (Tongue)", "F2 (Lengua)")}
             </div>
             <div className="font-ipa text-sm font-bold text-[#1C1917]">
               {liveFrame?.voiced ? `${liveFrame.f2} Hz` : "—"}
@@ -453,10 +485,10 @@ export default function TunerPage() {
             }`}
           >
             <div className="text-[10px] font-semibold uppercase opacity-75">
-              Zone Match
+              {t("Zone Match", "Precisión")}
             </div>
             <div className="font-ipa text-sm font-bold">
-              {hitEval ? `${hitEval.closeness}%` : "Ready"}
+              {hitEval ? `${hitEval.closeness}%` : t("Ready", "Listo")}
             </div>
           </div>
         </div>
@@ -466,16 +498,16 @@ export default function TunerPage() {
           className={`mt-3 rounded-2xl px-3.5 py-2.5 text-xs font-medium transition-colors ${
             hitEval?.inZone
               ? "bg-[#E7F4EE] text-[#1E593F]"
-              : "bg-[#FAF6F0] text-[#57534E] border border-[#E5DAC9]"
+              : "border border-[#E5DAC9] bg-[#FAF6F0] text-[#57534E]"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span>
               {hitEval
-                ? state.cueLanguage === "es"
+                ? lang === "es"
                   ? hitEval.hintEs
                   : hitEval.hintEn
-                : `Target ${targetVowel.ipa} (${targetVowel.example}) · ideal ~${targetHz.f1} / ${targetHz.f2} Hz`}
+                : `${t("Target", "Objetivo")} ${targetVowel.ipa} (${targetVowel.example}) · ~${targetHz.f1} / ${targetHz.f2} Hz`}
             </span>
             {holdMs >= 850 && <Sparkles className="h-4 w-4 shrink-0 text-[#2E7D5B]" />}
           </div>
@@ -494,7 +526,7 @@ export default function TunerPage() {
           <button
             type="button"
             onClick={tracking ? stopAll : startLiveMic}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] ${
+            className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] ${
               tracking
                 ? "bg-[#D95D39] text-white"
                 : "bg-[#1C1917] text-[#FAF6F0]"
@@ -503,12 +535,12 @@ export default function TunerPage() {
             {tracking ? (
               <>
                 <Square className="h-4 w-4 fill-current" />
-                Stop Mic
+                {t("Stop Mic", "Detener Mic")}
               </>
             ) : (
               <>
                 <Mic className="h-4 w-4" />
-                Start Live Mic
+                {t("Start Live Mic", "Activar Mic en Vivo")}
               </>
             )}
           </button>
@@ -516,10 +548,10 @@ export default function TunerPage() {
           <button
             type="button"
             onClick={simulating ? stopAll : startSimulation}
-            className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC9] bg-[#FFFDF9] px-3.5 py-3 text-xs font-semibold text-[#0F5C6E] transition active:scale-[0.98]"
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-[#E5DAC9] bg-[#FFFDF9] px-3.5 py-3 text-xs font-semibold text-[#0F5C6E] transition active:scale-[0.98]"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
-            {simulating ? "Stop" : "Demo"}
+            {simulating ? t("Stop", "Parar") : "Demo"}
           </button>
         </div>
 
@@ -543,7 +575,8 @@ export default function TunerPage() {
               </span>
             </div>
             <div className="mt-0.5 text-[11px] text-[#78716C]">
-              Splits from Spanish <span className="font-ipa">/{targetVowel.spanishAnchor}/</span> ·{" "}
+              {t("Splits from Spanish", "Parte de la vocal española")}{" "}
+              <span className="font-ipa">/{targetVowel.spanishAnchor}/</span> ·{" "}
               {targetVowel.name}
             </div>
           </div>
@@ -556,13 +589,13 @@ export default function TunerPage() {
                   targetHz.f1,
                   targetHz.f2,
                   targetVowel.defaultF3,
-                  540
+                  560
                 )
               }
-              className="inline-flex items-center gap-1 rounded-xl bg-[#E6F2F4] px-2.5 py-1.5 text-xs font-semibold text-[#0F5C6E] active:scale-95"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#E6F2F4] px-2.5 py-1.5 text-xs font-semibold text-[#0F5C6E] active:scale-95"
             >
               <Volume2 className="h-3.5 w-3.5" />
-              Tone
+              {t("Tone", "Tono")}
             </button>
             <button
               type="button"
@@ -571,18 +604,18 @@ export default function TunerPage() {
                   fallbackVowelId: targetVowel.id,
                 })
               }
-              className="inline-flex items-center gap-1 rounded-xl border border-[#E5DAC9] bg-[#FAF6F0] px-2.5 py-1.5 text-xs font-semibold text-[#1C1917] active:scale-95"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E5DAC9] bg-[#FAF6F0] px-2.5 py-1.5 text-xs font-semibold text-[#1C1917] active:scale-95"
             >
-              Word
+              {t("Word", "Palabra")}
             </button>
           </div>
         </div>
 
         <div className="mt-2.5 space-y-1 text-xs leading-relaxed">
-          {(state.cueLanguage === "en" || state.cueLanguage === "both") && (
+          {(lang === "en" || lang === "both") && (
             <p className="text-[#1C1917]">{targetVowel.cueEn}</p>
           )}
-          {(state.cueLanguage === "es" || state.cueLanguage === "both") && (
+          {(lang === "es" || lang === "both") && (
             <p className="text-[#57534E]">{targetVowel.cueEs}</p>
           )}
         </div>
@@ -590,7 +623,7 @@ export default function TunerPage() {
         {compareVowel && (
           <div className="mt-3 flex items-center justify-between border-t border-[#E5DAC9] pt-2.5 text-xs">
             <span className="text-[#78716C]">
-              Contrast partner:{" "}
+              {t("Contrast partner:", "Par de contraste:")}{" "}
               <strong className="font-ipa text-[#B64424]">{compareVowel.ipa}</strong> (
               {compareVowel.example})
             </span>
@@ -600,9 +633,9 @@ export default function TunerPage() {
                 setCompareId(targetVowel.id);
                 handleSelectVowel(compareVowel);
               }}
-              className="font-semibold text-[#0F5C6E] hover:underline"
+              className="cursor-pointer font-semibold text-[#0F5C6E] hover:underline"
             >
-              Swap target →
+              {t("Swap target →", "Cambiar objetivo →")}
             </button>
           </div>
         )}
